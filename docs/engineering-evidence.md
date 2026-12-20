@@ -1,6 +1,16 @@
 # Uki Lens engineering evidence and replay
 
-This is an engineering checklist for the full local application. The public browser preview only fits frames to supplied photos. It runs independently of the GPU worker. These results do not certify Level 5 across all five categories.
+The public browser preview fits frames to supplied photos on the device. The full local application can also generate turns. The results below distinguish the two. Level 5 requires independent live evidence across all five categories.
+
+## Current gaps against the five engineering criteria
+
+| Criterion | What changed and what ran | Still needed for Level 5 |
+| --- | --- | --- |
+| Completion | The browser projects all ten designs from one detection per angle. The local Standard evaluator checks every requested product on the first try and independently measures pose on the returned JPEGs. | At least 85% completion on three or more live judge tasks. Three synthetic tasks are rehearsal evidence only. |
+| Grounding and memory | Catalogue cutouts and side details now use content fingerprints. A profile request rechecks a flagged product. Only a verified Standard set closes its incident. A shopper can opt to remember one design locally. | Exercise changes to unseen catalogue products across restarts and independently check measurements. Estimated wearer scale cannot establish physical fit. |
+| Verification and recovery | A browser probe compares served assets with a local build and checks thirty previews, duplicate rejection and session cleanup. The local service monitor holds failed cases for repair and replay. | Prove unattended detection, remediation and successful revalidation on a deployed incident. Both probes currently require an operator to run them. |
+| Actions and review | The monitor checks the exception decision against recovery evidence and tests denials for unknown actions, downloads and reviews without consent. A policy failure prevents automatic retries. | Demonstrate the full exception handoff with a real reviewer and fresh sessions. The local demo cart cannot make purchases. |
+| Latency and impact | The profile evaluator checks cost at the server rate and the requested rate with 60% utilisation. It charges failed attempts to qualifying deliveries and tracks source substitutions. | Measure real traffic, serving bills, incremental orders and contribution after returns. The 100-million-set extrapolation is a scenario. |
 
 **Standard takes one selfie.** It generates two turns and fits up to ten products. The optional **60° inspection** takes a front photo and both sides for one product. It may use a supplied side or estimate a deeper turn. Check the source and measured yaw on each side. A returned image can fall short of the requested angle. A partial result counts as incomplete. Inspection grants no cart or size permissions.
 
@@ -8,6 +18,8 @@ This is an engineering checklist for the full local application. The public brow
 
 | Check | Result | Scope |
 | --- | --- | --- |
+| Updated Standard rehearsal | 3/3 tasks, 12/12 product sets and 36 decoded views. The ten-frame task took 4.05 seconds. The two single-frame tasks took 1.25 and 1.75 seconds. | Three distinct synthetic portraits, including one with uneven lighting. Warm local GPU, in-process API time through response, excluding display. No independent width references. |
+| Updated three-photo rehearsal | 3/3 qualified in 1.09–1.23 seconds each. The mean request-time compute estimate was 9.28 paise per set. All six sides were in the 55–65° range with no source substitution. | One synthetic practice subject across three products, warm local GPU. Assumes $1.861/hour, ₹92.41/USD and 60% utilisation. No hosting charges or cold start. |
 | Local three-photo replay | Three of three frame requests completed in 1.62–1.83 seconds. Both generated sides were in range at estimated turns of 56.6° and 58.7°. Estimated cost was 12.90–14.56 paise per set. | One synthetic practice subject, three products, warm worker. Cost uses local request time at $1.861/hour, ₹92.41/USD and 60% utilisation. No cold start, display time or hosting charges. The worker did not report fallback status. |
 | Local Standard probes | All three passed the delivered-image and action-denial checks in 0.94–1.19 seconds each. | One practice sample across three products. No incident was triggered in the live check. Failure recovery was exercised in offline tests. |
 | Earlier one-photo replay | Both Standard and Economy delivered 115 of 120 three-view sets within 20 seconds. Accepted p95 was 1.856 s and 1.262 s respectively. | Warm RTX 5050 Laptop GPU. Half the inputs were artificially dimmed. Five retakes stayed in the denominator. These results predate the current profile build. |
@@ -38,6 +50,23 @@ Run the last two commands after a change, using fresh output directories. Compar
 For the local monitor, run `uv run --locked python -m eval.monitor --sample 0 --pid PRODUCT` against the running app with a synthetic sample and a numeric catalogue product. Use `--status` to inspect an incident, then `--recheck` after repair. A policy incident requires investigation before acknowledgement. Keep this traffic separate from shopper metrics.
 
 ## Repeat the focused checks
+
+For the browser, build the site as described in the [README](../README.md). Use an installed Playwright and Chromium. Set `PLAYWRIGHT` to the module path if needed and `BROWSER_CHANNEL=chrome` to use installed Chrome. Use three distinct synthetic practice photos. The second invocation checks the production deployment against the checked-out build. The probe blocks requests outside the static asset list and reports timing and counts without writing images.
+
+```sh
+node eval/browser_probe.cjs practice/front.png practice/right.png practice/left.png
+node eval/browser_probe.cjs practice/front.png practice/right.png practice/left.png --live
+```
+
+For the local Standard rehearsal, put one object per line in a private `runs/tasks.jsonl`. Use distinct photo files under the manifest directory. Include normal and uneven lighting, at least three tasks and a ten-product shortlist. Supply `widths_mm` only when independently measured. Omit the field otherwise. Replace the example IDs and paths with your own.
+
+```json
+{"photo":"a.jpg","lighting":"normal","ids":["101","102","103","104","105","106","107","108","109","110"]}
+{"photo":"b.jpg","lighting":"normal","ids":["102"],"widths_mm":{"102":138}}
+{"photo":"c.jpg","lighting":"uneven","ids":["103"]}
+```
+
+Run `uv run --locked python -m eval.task_gate runs/tasks.jsonl` with the app running. The report separates the 85% threshold from lighting and shortlist coverage. Product counts remain visible when a single failure blocks an entire shortlist.
 
 Run the local app with `--deep-turns`. For the three-photo check, create a private `runs/profiles.jsonl` file with one object per line. Use a real product ID from your own catalogue. Photo paths are relative to the manifest directory.
 

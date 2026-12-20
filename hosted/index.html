@@ -51,12 +51,18 @@
     </section>
     <section class="collection" aria-labelledby="collection">
       <h2 id="collection">Choose a frame <small>10 designs</small></h2>
+      <div class="selection" id="selection" hidden>
+        <div><strong id="activeDesign"></strong><span id="activeView"></span></div>
+        <button id="remember" aria-pressed="false">Remember frame</button>
+      </div>
       <div id="frames"></div>
+      <p class="note" id="preference" role="status"></p>
     </section>
     <section id="local">
       <div><span class="kicker accent">Behind the fit</span><h2>How it works</h2></div>
       <div>
-        <p>Your browser locates your eyes and nose to position each frame. Compare it with the original photo or save the preview to your device. The photos clear when you leave this page.</p>
+        <p>Your browser locates your eyes and nose once per photo, then shows all ten frames on that view. Compare a frame with the original or save a JPEG. The photos clear when you leave this page.</p>
+        <p>Choose <strong>Remember frame</strong> to keep just the design name on this device for your next visit. Choose <strong>Forget</strong> to clear it.</p>
         <p>For catalogue-based fitting and generated side views, the <a href="https://github.com/KanakMalpani/uki-lens#run-locally">full GPU application</a> runs separately. This site uses only on-device processing.</p>
       </div>
     </section>

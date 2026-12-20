@@ -20,7 +20,7 @@ PRODUCT_CHECKS = {
 
 
 def source_digest(frame):
-    """Only fingerprint catalogue files on a failure or targeted recheck."""
+    """Key the in-memory asset cache by file content. Persist only incident evidence."""
     digest = hashlib.sha256()
     try:
         for file in (frame.front, frame.temple, *frame.alternatives):

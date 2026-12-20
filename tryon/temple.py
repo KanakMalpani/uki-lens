@@ -1,6 +1,7 @@
 """Local inspection of photographed temple hardware. Never generate a hole pattern."""
 from dataclasses import dataclass
 from functools import lru_cache
+import hashlib
 import math
 
 import cv2 as cv
@@ -84,6 +85,12 @@ def extract_panel(photo):
                      len(holes),float((centre-rows[0])/(len(rows)-1)))
 
 
+def _revision(path):
+    # Stream the photo without retaining full input files in the LRU.
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").digest()
+
+
 @lru_cache(maxsize=16)
 def _load(path, revision):
     try:
@@ -97,10 +104,10 @@ def panel_for(frame):
             or frame.temple.is_symlink()):
         return None
     try:
-        stat = frame.temple.stat()
+        revision = _revision(frame.temple)
     except OSError:
         return None
-    return _load(frame.temple,(stat.st_mtime_ns,stat.st_size))
+    return _load(frame.temple,revision)
 
 
 _TAPER = .54
@@ -273,10 +280,10 @@ def arm_source(frame):
     if path is None or path.parent != frame.front.parent or path.is_symlink():
         return None, None
     try:
-        stat = path.stat()
+        revision = _revision(path)
     except OSError:
         return None, None
-    return _load_outer(path, (stat.st_mtime_ns, stat.st_size))
+    return _load_outer(path, revision)
 
 
 def outer_strip_for(frame):
@@ -339,10 +346,10 @@ def accent_for(frame, arm):
     if path is None or path.parent != frame.front.parent or path.is_symlink():
         return None
     try:
-        stat = path.stat()
+        revision = _revision(path)
     except OSError:
         return None
-    return _load_accent(path,(stat.st_mtime_ns,stat.st_size),len(arm))
+    return _load_accent(path,revision,len(arm))
 
 
 def _place_accent(accent, transform, image, close, arm, rim, lens, x, y, k):

@@ -305,7 +305,17 @@ def _views(engine, blob, pid, target, sides, complete, worker):
 
     def prepare_product():
         frame = engine.frames[pid]
-        asset, _ = engine.product(frame)
+        # A profile preview must respect an open product incident. Only a
+        # verified standard set may close it via ProductMemory.finish.
+        memory = getattr(engine, "product_memory", None)
+        try:
+            if memory is not None and memory.route(pid)["route"] == "fresh":
+                asset, _ = engine.product(frame, fresh=True)
+            else:
+                asset, _ = engine.product(frame)
+        except OSError as exc:
+            raise Reject("Frame photos unavailable. Choose another frame or retry.",
+                         "frame_unavailable", None) from exc
         prepared = rim_source(asset[0], asset[1])
         panel, accent = side_layers(frame, asset[3])
         return frame, asset, prepared, panel, accent
@@ -399,11 +409,13 @@ def _views(engine, blob, pid, target, sides, complete, worker):
         attempts = {} if recover else None
         # A real profile near the requested yaw needs no synthesized face.
         # Use the checked source, retaining the front as the identity anchor.
-        if sides is not None and abs(expression_ref.angle) >= target-5:
+        prefer_supplied = sides is not None and abs(expression_ref.angle) >= target-5
+        if prefer_supplied:
             try:
                 original = _display(vision,source,ref,light,False,masks=source_masks)
-                return _project(vision,ref,original,asset,measurement,front,
-                                prepared,panel,accent,supplied=True)
+                directly = _project(vision,ref,original,asset,measurement,front,
+                                    prepared,panel,accent,supplied=True)
+                return dict(directly, fallback=False)
             except (Reject,cv.error):
                 pass
         try:
@@ -459,7 +471,13 @@ def _views(engine, blob, pid, target, sides, complete, worker):
                                 prepared,panel,accent,supplied=True)
             except (Reject,cv.error):
                 pass
-        return best or dict(image=None,detail=None,yaw=None,warning=message)
+        if best is None:
+            return dict(image=None,detail=None,yaw=None,warning=message)
+        # Fallback tracks a change of photo source, independently of measured
+        # angle and internal refinements of the same generated portrait.
+        if sides is not None:
+            best = dict(best, fallback=(best["source"] == "supplied") != prefer_supplied)
+        return best
 
     other = worker.submit(side,1) if worker else None
     views = [side(0), other.result() if other else side(1)]

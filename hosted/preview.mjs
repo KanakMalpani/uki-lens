@@ -13,6 +13,75 @@ const help=[
   "Turn to your left. Aim for 55–65° and keep your ear in view."
 ];
 let slot=0, selected=0, comparing=false, model, requestId=0, session=0;
+const preferenceKey="uki.preferred-design.v1";
+let preferred=-1, galleryPhoto;
+try {
+  const saved=window.localStorage.getItem(preferenceKey);
+  preferred=designs.findIndex(d=>d.name===saved);
+  if (preferred>=0) selected=preferred;
+} catch { /* Storage is optional in private browsing. */ }
+
+function showPreference() {
+  const note=get("#preference");
+  note.replaceChildren();
+  if (preferred>=0) {
+    const forget=document.createElement("button");
+    forget.id="forget";
+    forget.textContent="Forget";
+    forget.onclick=()=>remember(-1);
+    note.append(designs[preferred].name+" is remembered on this device. ",forget);
+  }
+  get("#remember").setAttribute("aria-pressed",String(preferred===selected));
+  get("#remember").textContent=preferred===selected?"Forget frame":"Remember frame";
+}
+function remember(index) {
+  try {
+    if (index<0) window.localStorage.removeItem(preferenceKey);
+    else window.localStorage.setItem(preferenceKey,designs[index].name);
+    preferred=index;
+    showPreference();
+  } catch {
+    get("#preference").textContent="Your browser blocked this setting. You can still try on frames.";
+  }
+}
+get("#remember").onclick=()=>remember(preferred===selected?-1:selected);
+
+// One landmark pass per photo. Crop a single square for the comparison grid,
+// then project each design in that crop's coordinate system, including depth.
+function gallery(current) {
+  if (current===galleryPhoto) return;
+  let crop,mesh;
+  if (current) {
+    const {canvas,points}=current, {width:w,height:h}=canvas;
+    const {scale,x,y}=placement(canvas,points,136);
+    const side=Math.min(w,h,scale*550);
+    const left=Math.max(0,Math.min(w-side,x-side*.5));
+    const top=Math.max(0,Math.min(h-side,y-side*.42));
+    crop=document.createElement("canvas");
+    crop.width=crop.height=400;
+    crop.getContext("2d").drawImage(canvas,left,top,side,side,0,0,400,400);
+    mesh=points.map(p=>({x:(p.x*w-left)/side,y:(p.y*h-top)/side,z:p.z*w/side}));
+  }
+  [...get("#frames").children].forEach((button,i)=>{
+    const thumb=button.children[0];
+    thumb.width=crop?400:440;
+    thumb.height=crop?400:184;
+    if (crop) thumb.getContext("2d").drawImage(crop,0,0);
+    drawFrame(thumb,designs[i],mesh);
+    button.setAttribute("aria-label",[designs[i].name,designs[i].shape,designs[i].finish,
+      current?labels[slot]:"frame only"].join(", "));
+  });
+  galleryPhoto=current;
+}
+
+function photoSample(canvas) {
+  // Keep this small pixel sample in the same transient slot as its source.
+  const probe=document.createElement("canvas");
+  probe.width=probe.height=32;
+  const ctx=probe.getContext("2d");
+  ctx.drawImage(canvas,0,0,32,32);
+  return ctx.getImageData(0,0,32,32).data;
+}
 
 function message(text="JPEG, PNG or WebP · Up to 15 MB", error=false) {
   get("#status").textContent=text;
@@ -21,6 +90,11 @@ function message(text="JPEG, PNG or WebP · Up to 15 MB", error=false) {
 
 function paint() {
   const design=designs[selected], current=photos[slot];
+  gallery(current);
+  get("#selection").hidden=!current;
+  get("#activeDesign").textContent=design.name+" · "+design.finish;
+  get("#activeView").textContent=labels[slot]+" · "+design.mm+" mm design width · Fit estimated";
+  showPreference();
   slots.forEach((item,i)=>{
     item.setAttribute("aria-pressed",String(i===slot));
     item.classList.toggle("added", Boolean(photos[i]));
@@ -64,11 +138,7 @@ function paint() {
 for (const [i,design] of designs.entries()) {
   const button=document.createElement("button");
   const thumb=document.createElement("canvas");
-  thumb.width=440;
-  thumb.height=184;
-  drawFrame(thumb,design);
   button.append(thumb,design.name);
-  button.setAttribute("aria-label",design.name+", "+design.shape+", "+design.finish);
   button.onclick=()=>{
     selected=i;
     comparing=false;
@@ -86,6 +156,7 @@ slots.forEach((button,i)=>button.onclick=()=>{
 get("#compare").onclick=()=>{ comparing=!comparing; paint(); };
 get("#reset").onclick=()=>{ photos[slot]=null; comparing=false; message(); paint(); };
 get("#save").onclick=()=>{
+  if (!photos[slot] || comparing || get("#choose").disabled) return;
   const file=document.createElement("a");
   file.download="Uki-"+designs[selected].name+"-"+["front","right","left"][slot]+".jpg";
   file.href=result.toDataURL("image/jpeg",.95);
@@ -138,6 +209,7 @@ async function loadModel() {
 
 function busy(value) {
   for (const button of [...slots,get("#camera"),get("#choose"),get("#reset"),get("#triplet")]) button.disabled=value;
+  get("#save").disabled=value||comparing||!photos[slot];
 }
 
 function releaseModel(instance) {
@@ -174,6 +246,12 @@ async function fit(source) {
     canvas.width=Math.round(width*ratio);
     canvas.height=Math.round(height*ratio);
     canvas.getContext("2d").drawImage(source,0,0,canvas.width,canvas.height);
+    const samplePixels=photoSample(canvas);
+    const duplicate=photos.findIndex((item,i)=>i!==slot && item &&
+      item.samplePixels.every((value,j)=>value===samplePixels[j]));
+    if (duplicate>=0) {
+      return message("This photo is already in “"+labels[duplicate]+"”. Choose a different angle for this view.",true);
+    }
     message(model?"Fitting your frame…":"Loading the face model for this device…");
     if (!model) {
       const loaded=await loadModel();
@@ -187,7 +265,7 @@ async function fit(source) {
     if (!usableLandmarks(points,canvas)) {
       return message("Move closer and keep both eyes and the bridge of your nose in view.",true);
     }
-    photos[slot]={canvas,points};
+    photos[slot]={canvas,points,samplePixels};
     comparing=false;
     paint();
     message("Photo ready. Choose another frame below to compare.");

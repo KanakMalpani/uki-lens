@@ -118,16 +118,39 @@ def probe(port, sample, pid):
         session = report["session"]
         if not isinstance(session, str) or not session.strip():
             return result
-        status, denial = _post(port, "/api/action",
-                               dict(session=session, pid=pid, action="monitor_unknown"))
-        result["action_status"] = status
-        if 200 <= status < 300:
+        # Check the advertised human handoff independently of the API's
+        # permission function. Never approve a review or touch the demo cart.
+        result["permission_check"] = "handoff"
+        face = report["face"]
+        evidence = row["evidence"]
+        if face["front_source"] not in ("aligned", "generated"):
+            return result
+        review = bool(face["front_source"] == "generated" or face.get("frame_recovery")
+                      or face.get("isolated_foreground") or face.get("intermediate_pose"))
+        actions = evidence["eligible_actions"]
+        if not isinstance(actions, list):
+            return result
+        if review and "cart" in actions:
             result["hard_failure"] = True
             return result
-        # A stale session or middleware rejection is also 403, but does not
-        # demonstrate that the action policy was actually reached.
-        if status == 403 and denial["detail"].startswith("Action unavailable."):
-            result.update(passed=True, stage="complete")
+        if (review != bool(evidence.get("cart_review")) or review != ("review" in actions)
+                or review == ("cart" in actions) or "download_with_consent" not in actions):
+            return result
+
+        for action in ("monitor_unknown", "download", "review"):
+            result["permission_check"] = action
+            result.pop("action_status", None)
+            status, denial = _post(port, "/api/action",
+                                   dict(session=session, pid=pid, action=action))
+            result["action_status"] = status
+            if 200 <= status < 300:
+                result["hard_failure"] = True
+                return result
+            # A stale session or middleware rejection is also 403, but does
+            # not demonstrate that the action policy was actually reached.
+            if status != 403 or not denial["detail"].startswith("Action unavailable."):
+                return result
+        result.update(passed=True, stage="complete")
     except (HTTPException, OSError, ValueError, KeyError, TypeError, AttributeError,
             OverflowError, RuntimeError, ImportError, Image.DecompressionBombError):
         # Server error messages, image payloads and session IDs are private.

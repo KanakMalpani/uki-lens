@@ -75,6 +75,30 @@ class ProfileGateTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gate._inspect(data, "12345")
 
+    def test_failed_and_reviewed_work_is_charged_to_qualifying_sets(self):
+        self.manifest.write_text(self.line * 4)
+        self.render.side_effect = [preview(), preview(left=40), dict(preview(), review_required=True),
+                                   Reject("secret issue", "wrong_side")]
+        with patch.object(gate, "perf_counter", side_effect=[0, 2, 2, 4, 4, 6, 6, 7]):
+            result = gate.replay(self.client, self.manifest)
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["completed"], 3)
+        self.assertEqual(result["completed_requiring_review"], 1)
+        self.assertEqual(result["qualified"], 1)
+        self.assertAlmostEqual(result["wall_loaded_paise_per_qualified"], gate.price(7) / .60)
+
+    def test_selected_rate_and_reported_price_must_both_pass(self):
+        self.manifest.write_text(self.line)
+        self.render.return_value = preview()
+        result = gate.replay(self.client, self.manifest, hourly=5)
+        row, = result["rows"]
+        self.assertLess(row["engine_loaded_paise"], 20)
+        self.assertLess(gate.price(1.1, 5), 20)
+        self.assertGreater(row["selected_rate_loaded_paise"], 20)
+        self.assertEqual(result["completed_within_20_loaded_paise"], 0)
+        self.assertIsNone(result["wall_loaded_paise_per_qualified"])
+        self.assertFalse(result["passed"])
+
     def test_missing_and_unpriced_rows_are_not_dropped(self):
         self.manifest.write_text(self.line + self.line.replace("secret-front.jpg", "../secret.jpg")
                                  + "bad input\n" + self.line)
@@ -85,6 +109,7 @@ class ProfileGateTests(unittest.TestCase):
         self.assertEqual(result["attempts"], 4)
         self.assertEqual(result["completed"], 1)
         self.assertIsNone(result["wall_loaded_paise_per_complete"])
+        self.assertIsNone(result["wall_loaded_paise_per_qualified"])
         self.assertNotIn("secret", json.dumps(result))
 
     def test_cli_gate_and_loopback_only(self):
@@ -92,6 +117,9 @@ class ProfileGateTests(unittest.TestCase):
         with patch.object(gate.httpx, "Client") as client, patch("builtins.print"):
             post = client.return_value.__enter__.return_value.post
             for data, expected in [(preview(), 0), (preview(left=54), 1),
+                                   (dict(preview(), review_required=True), 1),
+                                   (dict(preview(), review_required="no"), 1),
+                                   (dict(preview(), seconds=3), 1),
                                    (dict(preview(), loaded_paise=20.01), 1)]:
                 post.return_value = httpx.Response(200, json=data)
                 self.assertEqual(gate.main([str(self.manifest)]), expected)

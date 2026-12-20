@@ -15,7 +15,7 @@ function mesh() {
   return points;
 }
 
-function preview() {
+function preview(storage) {
   class Element {
     children=[];
     classList={toggle:(name,value)=>{ this[name]=value; }};
@@ -24,7 +24,10 @@ function preview() {
     click() { this.onclick(); }
     focus() { this.focused=true; }
     setAttribute(name,value) { this[name]=value; }
-    getContext() { return {drawImage:source=>{ this.image=source.image; }}; }
+    getContext() { return {
+      drawImage:source=>{ this.image=source.image; },
+      getImageData:()=>({data:[this.image]})
+    }; }
     getBoundingClientRect() { return {top:0}; }
     showModal() { this.open=true; }
     close() { this.open=false; }
@@ -37,7 +40,7 @@ function preview() {
   };
   const slots=[new Element(),new Element(),new Element()];
   const camera={};
-  const page={addEventListener(name,callback) { this[name]=callback; }};
+  const page={localStorage:storage,addEventListener(name,callback) { this[name]=callback; }};
   const model={
     faces:[mesh()],loads:0,closes:0,
     detect() { return {faceLandmarks:this.faces}; },
@@ -61,6 +64,66 @@ function preview() {
   }
   return {get,slots,model,page,camera,state,upload};
 }
+
+test("all ten thumbnails share one face detection per view and reset when removed",async()=>{
+  const {get,slots,model,upload}=preview();
+  let detections=0;
+  model.detect=()=>{ detections++; return {faceLandmarks:model.faces}; };
+  const buttons=get("#frames").children;
+  assert.equal(buttons.length,10);
+  await upload("front");
+  for (const [i,button] of buttons.entries()) {
+    assert.equal(button.children[0].image,"front");
+    assert.equal(button.children[0].design,frames.designs[i].name);
+    button.click();
+    assert.equal(get("#result").design,frames.designs[i].name);
+  }
+  assert.equal(detections,1);
+  slots[2].click();
+  await upload("left");
+  assert.ok(buttons.every(b=>b.children[0].image==="left"));
+  slots[0].click();
+  assert.ok(buttons.every(b=>b.children[0].image==="front"));
+  get("#reset").click();
+  assert.ok(buttons.every(b=>b.children[0].height===184));
+  assert.equal(detections,2);
+});
+
+test("an identical photo in another slot cannot replace a valid side",async()=>{
+  const {get,slots,upload}=preview();
+  await upload("a");
+  slots[1].click();
+  await upload("b");
+  await upload("a");
+  assert.match(get("#status").textContent,/already in/);
+  assert.equal(get("#result").image,"b");
+  slots[2].click();
+  await upload("b");
+  assert.equal(get("#result").hidden,true);
+  assert.match(get("#tripletLabel").textContent,/left/);
+});
+
+test("only a chosen design can persist and it can be forgotten without restoring photos",async()=>{
+  const saved=new Map();
+  const storage={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
+  const first=preview(storage);
+  await first.upload("private");
+  first.get("#frames").children[2].click();
+  assert.equal(saved.size,0);
+  first.get("#remember").click();
+  first.page.pagehide();
+  assert.deepEqual([...saved.values()],[frames.designs[2].name]);
+  const second=preview(storage);
+  assert.equal(second.get("#sample").design,frames.designs[2].name);
+  assert.equal(second.get("#result").hidden,true);
+  second.get("#preference").children[1].click();
+  assert.equal(saved.size,0);
+  const blocked=preview();
+  await blocked.upload("test");
+  blocked.get("#remember").click();
+  assert.match(blocked.get("#preference").textContent,/blocked/);
+  assert.equal(blocked.get("#result").image,"test");
+});
 
 test("bad replacements keep the selected design and the last good photo for each angle",async()=>{
   const {get,slots,model,upload,state}=preview();
@@ -125,8 +188,8 @@ test("both 60 degree turns allow foreshortening while tiny frontal faces require
     await upload("small front");
     assert.equal(get("#status").error,true);
     points[454].z=side*.16*Math.sqrt(3);
-    await upload("turned");
-    assert.equal(get("#result").image,"turned");
+    await upload("turned"+side);
+    assert.equal(get("#result").image,"turned"+side);
     assert.equal(get("#status").error,false);
   }
 });
@@ -198,7 +261,7 @@ test("a model that finishes loading after navigation cannot restore the old phot
 
 test("history navigation clears all slots and ignores a late file decode",async()=>{
   const {get,slots,page,state,upload,model}=preview();
-  for (const slot of slots) { slot.onclick(); await upload("private"); }
+  for (const [i,slot] of slots.entries()) { slot.onclick(); await upload("private"+i); }
   const pending=Promise.withResolvers();
   state.createImageBitmap=()=>pending.promise;
   const old=upload("late");

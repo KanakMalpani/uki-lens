@@ -51,12 +51,41 @@ class ProfileRecoveryTests(unittest.TestCase):
         self.turn.side_effect = [[self.right,self.left],*retries]
         return deep.preview(self.engine,b"selfie","a",target,None,complete=True)
 
+    def test_missing_frame_is_a_recoverable_error_without_private_paths(self):
+        self.engine.product = Mock(side_effect=OSError("private-catalogue-path"))
+        with self.assertRaises(deep.Reject) as error:
+            self.preview()
+        self.assertEqual(error.exception.code,"frame_unavailable")
+        self.assertNotIn("private",str(error.exception))
+        self.assertIsNone(error.exception.slot)
+
+    def test_pending_product_forces_fresh_profile_without_closing_incident(self):
+        memory = self.engine.product_memory = Mock()
+        memory.route.return_value = dict(route="fresh", status="pending")
+        self.engine.product = Mock(return_value=((None,)*4, False))
+        self.assertTrue(self.preview()["complete"])
+        memory.route.assert_called_once_with("a")
+        self.engine.product.assert_called_once_with(self.engine.frames["a"], fresh=True)
+        memory.finish.assert_not_called()
+
     def test_accepted_batch_is_unchanged(self):
         result = self.preview()
         self.assertTrue(result["complete"])
         self.turn.assert_called_once_with([60,-60])
         self.turn.alternate.assert_not_called()
         self.assertEqual([v["yaw"] for v in result["views"]],[-55,54])
+
+    def test_reusing_a_shallow_photo_after_generation_failed_is_an_explicit_fallback(self):
+        self.right.angle, self.left.angle = -30., 58.
+        self.right.identity = self.left.identity = .8
+        self.vision.prepare.side_effect = [
+            (v,v.points,np.ones(1),{},None) for v in (self.front,self.right,self.left)]
+        with patch.object(deep,"_profile_candidates",return_value=[]):
+            result = deep.preview(self.engine,b"front","a",60,
+                                  {"right":b"right","left":b"left"},complete=True)
+        right, left = result["views"]
+        self.assertEqual((right["source"],right["yaw"],right["fallback"]),("supplied",-30.,True))
+        self.assertEqual((left["source"],left["yaw"],left["fallback"]),("supplied",58.,False))
 
     def test_matching_supplied_profiles_skip_generation_and_keep_source_labels(self):
         self.left.angle = 58.

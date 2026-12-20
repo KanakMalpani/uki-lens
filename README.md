@@ -6,7 +6,7 @@ Try on eyewear from a product catalogue, compare frames on the same face, and in
 
 [Run locally](#run-locally) · [Catalogue layout](#catalogue-layout) · [GPU handoff](hosted/GPU-HANDOFF.md) · [Engineering evidence](docs/engineering-evidence.md) · [Tests](#tests)
 
-**Browser preview** uses ten original designs. Upload a photo or use the camera. For the 60° comparison, supply a front photo and both side photos. The preview estimates the actual turn and flags angles outside 55–65°. Your photos stay on your device. No GPU service is connected.
+**Browser preview** fits ten original designs to the current photo in one comparison grid. Upload a photo or use the camera. For the 60° comparison, supply a front photo and both side photos. The preview estimates the actual turn and flags angles outside 55–65°. Your photos stay on your device. **Remember frame** saves only a design name in this browser until you choose **Forget** or clear site data. No GPU service is connected.
 
 **Full local application** uses a catalogue and can generate additional views. The following modes are available locally.
 

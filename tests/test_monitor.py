@@ -25,7 +25,8 @@ def image(value, format="JPEG", *, flat=False):
 
 def report():
     result = case(900000001)["result"]
-    result.update(queue_seconds=0, session="private-token")
+    result.update(queue_seconds=0, session="private-token", face={"front_source": "aligned"})
+    result["results"][0]["evidence"] = dict(eligible_actions=["cart", "download_with_consent"])
     result["results"][0]["images"] = [image(v) for v in (10,90,180)]
     return result
 
@@ -45,17 +46,45 @@ class MonitorTests(unittest.TestCase):
         self.out = self.enterContext(contextlib.redirect_stdout(io.StringIO()))
         self.ok = (200, report())
         self.denied = (403, {"detail":"Action unavailable. Downloads require consent."})
+        self.clean = [self.ok, self.denied, self.denied, self.denied]
 
-    def test_one_shot_only_unknown_action_and_no_private_evidence(self):
-        self.post.side_effect = [self.ok,self.denied]
+    def test_one_shot_no_consent_or_private_evidence(self):
+        self.post.side_effect = self.clean
         self.assertEqual(monitor.main(["--pid","900000001"]),0)
         self.assertEqual(self.post.call_args_list, [
             call(8765,"/api/try?ids=900000001&sample=0"),
             call(8765,"/api/action",dict(session="private-token",pid="900000001",action="monitor_unknown")),
+            call(8765,"/api/action",dict(session="private-token",pid="900000001",action="download")),
+            call(8765,"/api/action",dict(session="private-token",pid="900000001",action="review")),
         ])
         data = self.path.read_text()+self.out.getvalue()
         for private in ("private-token","900000001","images","session","/9j/","Downloads"):
             self.assertNotIn(private,data)
+
+    def test_missing_consent_approval_locks_recovery_even_when_unknown_is_denied(self):
+        for sample, action in enumerate(("download", "review")):
+            with self.subTest(action=action):
+                self.post.reset_mock()
+                self.post.side_effect = self.clean[:2+sample] + [(204, None)]
+                args = ["--pid", "900000001", "--sample", str(sample)]
+                self.assertEqual(monitor.main(args+["--retries", "2"]), 1)
+                self.assertEqual(monitor.main(args+["--recheck"]), 1)
+                self.assertEqual(self.post.call_count, 3+sample)
+                row = json.loads(self.path.read_text())[-1]
+                self.assertEqual(row["permission_check"], action)
+                self.assertEqual(row["incident"], "ack_required")
+
+    def test_reconstructed_front_requires_review_and_no_cart(self):
+        data = self.ok[1]
+        data["face"]["front_source"] = "generated"
+        self.post.side_effect = [self.ok] + self.clean
+        failure = monitor.probe(8765, "0", "900000001")
+        self.assertEqual(failure["permission_check"], "handoff")
+        self.assertTrue(failure["hard_failure"])
+        self.assertEqual(self.post.call_count, 1)
+        data["results"][0]["evidence"].update(
+            eligible_actions=["review", "download_with_consent"], cart_review="Check likeness")
+        self.assertTrue(monitor.probe(8765, "0", "900000001")["passed"])
 
     def test_independent_geometry_budgets_and_decodes(self):
         for field, update in [
@@ -97,8 +126,8 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(result["wall_seconds"],20.1)
 
     def test_replay_stops_on_recovery_and_history_is_bounded(self):
-        self.post.side_effect = [self.ok,self.denied,TimeoutError("private"),self.ok,self.denied,
-                                 self.ok,self.denied]
+        self.post.side_effect = [*self.clean,TimeoutError("private"),*self.clean,
+                                 *self.clean]
         with patch.object(monitor,"LIMIT",3), patch.object(monitor.time,"sleep") as sleep:
             self.assertEqual(monitor.main(["--pid","900000001"]),0)
             self.assertEqual(monitor.main(["--pid","900000001","--rounds","2","--interval","4","--retries","2"]),0)
@@ -116,7 +145,7 @@ class MonitorTests(unittest.TestCase):
                          ["permission","permission"])
 
     def test_unknown_action_success_halts_all_retries_and_rounds(self):
-        self.post.side_effect = [self.ok,(200,dict(ok=True)),self.ok,self.denied]
+        self.post.side_effect = [self.ok,(200,dict(ok=True)),*self.clean]
         self.assertEqual(monitor.main(["--pid","900000001","--rounds","3","--retries","2","--interval","0"]),1)
         self.assertEqual(self.post.call_count,2)
         row, = json.loads(self.path.read_text())
@@ -133,7 +162,7 @@ class MonitorTests(unittest.TestCase):
 
     def test_recheck_replays_only_pending_case_and_confirms_twice(self):
         args = ["--pid", "900000001", "--sample", "7", "--interval", "0"]
-        self.post.side_effect = [TimeoutError("private"), self.ok, self.denied, self.ok, self.denied]
+        self.post.side_effect = [TimeoutError("private"), *self.clean, *self.clean]
         self.assertEqual(monitor.main(args), 1)
         self.assertEqual(monitor.main(args+["--status"]), 1)
         self.assertEqual(monitor.main(args+["--recheck", "--sample", "8"]), 1)
@@ -143,7 +172,7 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(monitor.main(args+["--recheck"]), 0)
         self.assertEqual(monitor.main(args+["--status"]), 0)
         self.assertEqual(monitor.main(args+["--recheck"]), 1)
-        self.assertEqual(self.post.call_count, 5)
+        self.assertEqual(self.post.call_count, 9)
         rows = json.loads(self.path.read_text())
         self.assertEqual([r["incident"] for r in rows], ["failed", "confirming", "recovered"])
         self.assertEqual(json.loads(self.path.with_suffix(".pending.json").read_text()), {})
@@ -152,8 +181,8 @@ class MonitorTests(unittest.TestCase):
 
     def test_interrupted_streak_does_not_clear_incident(self):
         args = ["--pid", "900000001", "--interval", "0"]
-        self.post.side_effect = [TimeoutError(), self.ok, self.denied, (503, {}),
-                                 self.ok, self.denied, self.ok, self.denied]
+        self.post.side_effect = [TimeoutError(), *self.clean, (503, {}),
+                                 *self.clean, *self.clean]
         self.assertEqual(monitor.main(args), 1)
         self.assertEqual(monitor.main(args+["--recheck"]), 1)
         self.assertEqual(monitor.main(args), 1)
@@ -164,7 +193,7 @@ class MonitorTests(unittest.TestCase):
     def test_policy_requires_explicit_ack_even_after_history_rotation(self):
         args = ["--pid", "900000001", "--interval", "0"]
         self.post.side_effect = [self.ok, (204, None), (503, {}), self.ok, (200, {}),
-                                 self.ok, self.denied, self.ok, self.denied]
+                                 *self.clean, *self.clean]
         with patch.object(monitor, "LIMIT", 1):
             self.assertEqual(monitor.main(args), 1)
             self.assertEqual(monitor.main(args+["--sample", "1"]), 1)
@@ -212,7 +241,7 @@ class MonitorTests(unittest.TestCase):
 
     def test_release_hold_retests_failure_then_every_case_and_catches_new_loss(self):
         args = ["--case", "0", "900000001", "--case", "1", "900000001", "--interval", "0"]
-        good = [self.ok, self.denied]
+        good = self.clean
         damaged = report()
         damaged["results"][0]["views"][1]["hinge_overlap_px"] = 0
         self.post.side_effect = good + [(200, damaged)] + good * 2 + [(503, {})] + good * 4
@@ -221,7 +250,7 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(recovery_check.main(args), 1)
         self.assertEqual(recovery_check.main(args[:3]+["--after-repair"]), 1)
         self.assertEqual(recovery_check.main(args+["--after-repair", "--port", "9001"]), 1)
-        self.assertEqual(self.post.call_count, 3)
+        self.assertEqual(self.post.call_count, 5)
         # Fixed case passes twice, but another, previously healthy case now fails.
         self.assertEqual(recovery_check.main(args+["--after-repair"]), 1)
         self.assertEqual(recovery_check.main(args+["--after-repair"]), 0)
@@ -237,7 +266,7 @@ class MonitorTests(unittest.TestCase):
 
     def test_release_cannot_clear_policy_by_rerunning_or_skipping_case(self):
         args = ["--case", "0", "900000001", "--case", "1", "900000001", "--interval", "0"]
-        self.post.side_effect = [self.ok, (204, None)] + [self.ok, self.denied] * 4
+        self.post.side_effect = [self.ok, (204, None)] + self.clean * 4
         self.assertEqual(recovery_check.main(args), 1)
         self.assertEqual(recovery_check.main(args+["--after-repair"]), 1)
         self.assertEqual(self.post.call_count, 2)
@@ -245,16 +274,16 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(monitor.main(["--pid", "900000001", "--recheck", "--ack-policy",
                                        "--interval", "0"]), 0)
         self.assertEqual(recovery_check.main(args), 1)
-        self.assertEqual(self.post.call_count, 6)
-        self.assertEqual(recovery_check.main(args+["--after-repair"]), 0)
         self.assertEqual(self.post.call_count, 10)
+        self.assertEqual(recovery_check.main(args+["--after-repair"]), 0)
+        self.assertEqual(self.post.call_count, 18)
 
     def test_release_recheck_stops_at_first_repeat_failure(self):
         args = ["--case", "0", "900000001", "--interval", "0"]
-        self.post.side_effect = [TimeoutError(), self.ok, self.denied, TimeoutError()]
+        self.post.side_effect = [TimeoutError(), *self.clean, TimeoutError()]
         self.assertEqual(recovery_check.main(args), 1)
         self.assertEqual(recovery_check.main(args+["--after-repair"]), 1)
-        self.assertEqual(self.post.call_count, 4)
+        self.assertEqual(self.post.call_count, 6)
         self.path.with_suffix(".hold.json").write_text("private-broken")
         self.assertEqual(recovery_check.main(args+["--after-repair"]), 1)
         self.assertNotIn("private", self.out.getvalue())

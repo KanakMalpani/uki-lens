@@ -15,7 +15,7 @@ from .assets import ensure_assets
 from .catalog import catalog, cutout
 from .face import Vision, Reject, read_photo, display_light, map_views
 from .eye_light import enhance_eyes
-from .product_memory import ProductMemory
+from .product_memory import ProductMemory, source_digest
 from .render import fit, render, rim_source, bridge_fit
 from .verify import allow_selection, check_portraits, inspect
 
@@ -55,15 +55,21 @@ class Engine:
             self.product_memory = ProductMemory(product_memory_path)
 
     def product(self, frame, *, fresh=False):
-        # Only catalogue imagery is reusable. Include file revisions for live
-        # replacement of a product photo under the same identifier.
-        key = (frame.pid, *(f.stat().st_mtime_ns for f in (frame.front,frame.temple,*frame.alternatives) if f))
+        # Catalogue imports can preserve timestamps and byte counts. Bind the
+        # cutout to the ordered front, temple and alternate photo contents.
+        revision = source_digest(frame)
+        if revision is None:
+            raise OSError("Catalogue photos unavailable")
+        key = (frame.pid, revision)
         if fresh:
             self.assets.pop(key, None)
         if key in self.assets:
             self.assets.move_to_end(key)
             return self.assets[key], True
         asset = cutout(frame)
+        # Do not cache a mixed cutout if files changed during extraction.
+        if source_digest(frame) != revision:
+            raise OSError("Catalogue photos changed during extraction")
         self.assets[key] = asset
         if len(self.assets)>20:
             self.assets.popitem(last=False)

@@ -7,7 +7,8 @@ One object per line, paths under the manifest directory:
 Rows identify attempts only by line. Yaw and compute are engine estimates.
 Client wall time covers multipart upload through response, excluding display.
 Exit 0 requires every line to deliver all views, both turns in band, within
-20 seconds wall time and 20 loaded engine paise per set. This is a local
+20 seconds wall time and 20 loaded engine paise per set at both the server
+and selected rates, with no outstanding review flag. This is a local
 regression check, independent of the single-selfie benchmark.
 """
 
@@ -25,6 +26,7 @@ from tryon.engine import price
 from tryon.evaluation import _percentile
 
 SLOTS = ("front", "right", "left")
+UTILIZATION = .60
 
 
 def _files(root, case):
@@ -51,7 +53,10 @@ def _inspect(data, pid):
     if not all(_valid(n) and n > 0 for n in (seconds, loaded)):
         raise ValueError
 
-    row = dict(engine_seconds=seconds, engine_loaded_paise=loaded)
+    review = data.get("review_required", False)  # Older previews omit this field.
+    if type(review) is not bool:
+        raise ValueError
+    row = dict(engine_seconds=seconds, engine_loaded_paise=loaded, review_required=review)
     images = []
     for slot, view, sign in zip(SLOTS, [data["front"], *views], (0, -1, 1)):
         if slot != "front" and view["image"] is None:
@@ -102,7 +107,7 @@ def _attempt(client, root, line, hourly):
         return dict(outcome="transport_error", wall_seconds=perf_counter()-start)
     wall = perf_counter()-start
     row = dict(status=response.status_code, wall_seconds=wall,
-               wall_loaded_paise=price(wall, hourly)/.60)
+               wall_loaded_paise=price(wall, hourly)/UTILIZATION)
     if response.status_code != 200:
         row["outcome"] = "rejected" if response.status_code in (400, 413) else "http_error"
         try:
@@ -114,12 +119,20 @@ def _attempt(client, root, line, hourly):
         return row
     try:
         row.update(_inspect(response.json(), pid))
+        # Server pricing can differ from --hourly-usd. Keep both visible.
+        estimate = price(row["engine_seconds"], hourly) / UTILIZATION
+        if not isfinite(estimate):
+            raise ValueError
+        row["selected_rate_loaded_paise"] = estimate
+        row["within_engine_budget"] = max(estimate, row["engine_loaded_paise"]) <= 20
     except (AttributeError, ValueError, TypeError, KeyError, OverflowError, OSError, IndexError):
         row["outcome"] = "invalid_preview"
     return row
 
 
 def replay(client, manifest, hourly=1.861):
+    if not _valid(hourly) or hourly <= 0:
+        raise ValueError
     root = manifest.resolve().parent
     with manifest.open(encoding="utf-8-sig") as stream:
         rows = [dict(line=i, **_attempt(client, root, line, hourly))
@@ -127,25 +140,33 @@ def replay(client, manifest, hourly=1.861):
     if not rows:
         raise ValueError
     complete = [r for r in rows if r["outcome"] == "complete"]
+    qualified = [r for r in complete if r["both_in_band"] and not r["review_required"]
+                 and r["wall_seconds"] <= 20 and r["within_engine_budget"]]
     turns = [r[slot] for r in rows for slot in SLOTS[1:] if r.get(slot)]
     walls = [r["wall_seconds"] for r in rows if "wall_seconds" in r]
     # Rejections have no engine bill. Price all observed request times at
     # the same rate and keep this proxy separate from reported engine costs.
-    unit = None
+    unit = qualifying_unit = None
     if complete and all("wall_loaded_paise" in r for r in rows):
-        unit = sum(r["wall_loaded_paise"] for r in rows) / len(complete)
+        total = sum(r["wall_loaded_paise"] for r in rows)
+        unit = total / len(complete)
+        if qualified:
+            qualifying_unit = total / len(qualified)
     return dict(attempts=len(rows), completed=len(complete),
+                qualified=len(qualified), passed=len(qualified) == len(rows),
+                completed_requiring_review=sum(r["review_required"] for r in complete),
                 partial=sum(r["outcome"] == "partial" for r in rows),
                 rejected=sum(r["outcome"] == "rejected" for r in rows),
                 other_failures=sum(r["outcome"] not in ("complete", "partial", "rejected")
                                    for r in rows),
                 both_in_band=sum(r["both_in_band"] for r in complete),
                 completed_within_20s=sum(r["wall_seconds"] <= 20 for r in complete),
-                completed_within_20_loaded_paise=sum(r["engine_loaded_paise"] <= 20 for r in complete),
+                completed_within_20_loaded_paise=sum(r["within_engine_budget"] for r in complete),
                 reported_fallback_turns=sum(t["fallback"] is True for t in turns),
                 unknown_fallback_turns=sum(t["fallback"] is None for t in turns),
                 shallow_supplied_turns=sum(t["shallow_supplied"] for t in turns),
-                wall_p95_seconds=_percentile(walls, .95), hourly_usd=hourly, utilization=.60,
+                wall_p95_seconds=_percentile(walls, .95), hourly_usd=hourly, utilization=UTILIZATION,
+                wall_loaded_paise_per_qualified=qualifying_unit,
                 wall_loaded_paise_per_complete=unit,
                 wall_loaded_paise_per_image=unit / 3 if unit is not None else None,
                 rows=rows)
@@ -166,9 +187,7 @@ def main(argv=None):
     except (OSError, ValueError):
         parser.error("Provide a readable, nonempty JSONL manifest")
     print(json.dumps(report, indent=2, allow_nan=False))
-    return int(any(r["outcome"] != "complete" or not r["both_in_band"]
-                   or r["wall_seconds"] > 20 or r["engine_loaded_paise"] > 20
-                   for r in report["rows"]))
+    return int(not report["passed"])
 
 
 if __name__ == "__main__":
