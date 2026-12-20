@@ -1,16 +1,18 @@
-import { designs, drawFrame } from "./frames.mjs";
+import { designs, drawFrame, placement } from "./frames.mjs";
 
 const get = selector => document.querySelector(selector);
 const slots = [...document.querySelectorAll(".slots button")];
 const result=get("#result"), sample=get("#sample"), photo=get("#photo");
 const dialog=get("dialog"), video=get("video");
 const photos=[null,null,null];
+const review=get("#review"), strip=get("#strip");
+const labels=["Front","Your right","Your left"];
 const help=[
   "Face the camera with both eyes visible.",
-  "Turn a little to your right. Keep both eyes visible.",
-  "Turn a little to your left. Keep both eyes visible."
+  "Turn to your right. Aim for 55–65° and keep your ear in view.",
+  "Turn to your left. Aim for 55–65° and keep your ear in view."
 ];
-let slot=0, selected=0, comparing=false, model, requestId=0;
+let slot=0, selected=0, comparing=false, model, requestId=0, session=0;
 
 function message(text="JPEG, PNG or WebP · Up to 15 MB", error=false) {
   get("#status").textContent=text;
@@ -32,6 +34,17 @@ function paint() {
   get("#choose span").textContent=current?"Replace photo":"Upload photo";
   get("#compare").textContent=comparing?"Show frame":"View original";
   get("#compare").setAttribute("aria-pressed",String(comparing));
+  const missing=photos.findIndex(item=>!item);
+  get("#tripletLabel").textContent=missing<0?"Compare all three photos":
+    ["Add a front photo","Add your right photo","Add your left photo"][missing];
+  if (current) {
+    const {yaw}=placement(current.canvas,current.points,design.mm);
+    get("#hint").textContent="Estimated turn "+Math.abs(yaw).toFixed(1)+"° · "+
+      (slot===0 ? (Math.abs(yaw)>15?"Look straight ahead for the front.":"Front view") :
+      (slot===1?-yaw:yaw)<0 ? "Check the direction of this side." :
+      Math.abs(yaw)<55 ? "Turn further for a 60° view." :
+      Math.abs(yaw)>65 ? "Turn back slightly for a 60° view." : "Within the 55–65° range");
+  }
   if (!current) {
     result.width=result.height=1;
     get("#count").textContent="Design "+String(selected+1).padStart(2,"0")+" / 10";
@@ -79,6 +92,40 @@ get("#save").onclick=()=>{
   file.click();
 };
 get("#choose").onclick=()=>photo.click();
+get("#triplet").onclick=()=>{
+  const missing=photos.findIndex(item=>!item);
+  if (missing>=0) {
+    slots[missing].click();
+    get("#choose").focus();
+    message("Upload or capture the "+["front","right","left"][missing]+" view. All three stay on this device.");
+    return;
+  }
+  const design=designs[selected];
+  get("#reviewTitle").textContent=design.name+" · Three angles";
+  strip.replaceChildren();
+  const feedback=[];
+  photos.forEach(({canvas,points},i)=>{
+    const figure=document.createElement("figure"), caption=document.createElement("figcaption");
+    const shown=document.createElement("canvas");
+    shown.width=canvas.width;
+    shown.height=canvas.height;
+    shown.getContext("2d").drawImage(canvas,0,0);
+    drawFrame(shown,design,points);
+    const {yaw}=placement(canvas,points,design.mm);
+    const turn=i===1?-yaw:yaw;
+    caption.textContent=labels[i]+" · "+Math.abs(yaw).toFixed(1)+"°";
+    if (!i && Math.abs(turn)>15) feedback.push("Look straight ahead for the front.");
+    if (i && (turn<55 || turn>65)) feedback.push(labels[i]+(turn<0?" faces the opposite direction.":turn<55?" is short of 55°.":" exceeds 65°."));
+    figure.append(shown,caption);
+    strip.append(figure);
+  });
+  get("#angleNote").textContent=(feedback.join(" ") || "Both sides are within 55–65°.")+
+    " All angles are estimates from your photos.";
+  review.showModal();
+  review.scrollTop=0;
+};
+get("#closeReview").onclick=()=>review.close();
+review.onclose=()=>strip.replaceChildren();
 
 async function loadModel() {
   const {FaceLandmarker,FilesetResolver}=await import("./vision_bundle.mjs");
@@ -90,10 +137,32 @@ async function loadModel() {
 }
 
 function busy(value) {
-  for (const button of [...slots,get("#camera"),get("#choose"),get("#reset")]) button.disabled=value;
+  for (const button of [...slots,get("#camera"),get("#choose"),get("#reset"),get("#triplet")]) button.disabled=value;
+}
+
+function releaseModel(instance) {
+  try { instance?.close(); } catch { /* A failed detector may already be closed. */ }
+}
+
+function usableLandmarks(points,canvas) {
+  // The renderer uses the bridge, cheeks, temples and pupils. A partial mesh
+  // must not replace a good photo with an empty or misaligned preview.
+  if (![6,127,234,356,454,468,473].every(i=>
+    Number.isFinite(points?.[i]?.x) && Number.isFinite(points[i].y))) return false;
+  if (![234,454].every(i=>Number.isFinite(points[i].z))) return false;
+  if (![6,468,473].every(i=>[points[i].x,points[i].y].every(n=>n>=0 && n<=1))) return false;
+  const distance=(a,b)=>Math.hypot((points[a].x-points[b].x)*canvas.width,
+    (points[a].y-points[b].y)*canvas.height);
+  const pupils=distance(468,473), cheeks=distance(234,454);
+  // At a 60° turn pupil separation projects to about half its frontal width.
+  // Bound the depth correction so a near-profile cannot pass on depth alone.
+  const depth=(points[234].z-points[454].z)*canvas.width;
+  const projection=Math.max(.5,cheeks/Math.hypot(cheeks,depth));
+  return cheeks>pupils && pupils>=Math.min(canvas.width,canvas.height)*.10*projection;
 }
 
 async function fit(source) {
+  const active=session;
   busy(true);
   try {
     const width=source.videoWidth||source.width,height=source.videoHeight||source.height;
@@ -106,23 +175,30 @@ async function fit(source) {
     canvas.height=Math.round(height*ratio);
     canvas.getContext("2d").drawImage(source,0,0,canvas.width,canvas.height);
     message(model?"Fitting your frame…":"Loading the face model for this device…");
-    model ??= await loadModel();
+    if (!model) {
+      const loaded=await loadModel();
+      if (active!==session) return releaseModel(loaded);
+      model=loaded;
+    }
     const faces=model.detect(canvas).faceLandmarks;
     if (!faces.length) return message("No face found. Try a brighter photo with both eyes visible.",true);
     if (faces.length!==1) return message("Choose a photo with only one face.",true);
     const points=faces[0];
-    if (Math.abs(points[468].x-points[473].x)*canvas.width<Math.min(canvas.width,canvas.height)*.10) {
-      return message("Move closer to the camera or crop around your face.",true);
+    if (!usableLandmarks(points,canvas)) {
+      return message("Move closer and keep both eyes and the bridge of your nose in view.",true);
     }
     photos[slot]={canvas,points};
     comparing=false;
     paint();
     message("Photo ready. Choose another frame below to compare.");
   } catch (error) {
+    if (active!==session) return;
+    releaseModel(model);
+    model=undefined;
     console.error("Browser model unavailable",error.name);
     message("Couldn’t run the face model. Check your connection and retry in a recent browser.",true);
   } finally {
-    busy(false);
+    if (active===session) busy(false);
   }
 }
 
@@ -133,28 +209,47 @@ photo.onchange=async()=>{
   if (!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>15000000) {
     return message("Choose a JPEG, PNG or WebP file up to 15 MB.",true);
   }
+  const active=session;
   busy(true);
   let bitmap;
   try {
     bitmap=await createImageBitmap(file);
-    await fit(bitmap);
+    if (active===session) await fit(bitmap);
   } catch {
-    message("Can’t open this image. Try another JPEG, PNG or WebP file.",true);
+    if (active===session) message("Can’t open this image. Try another JPEG, PNG or WebP file.",true);
   } finally {
     bitmap?.close();
-    busy(false);
+    if (active===session) busy(false);
   }
 };
 
 function stopCamera() {
   requestId++;
+  get("#snap").disabled=true;
   video.srcObject?.getTracks().forEach(track=>track.stop());
   video.srcObject=null;
   dialog.close();
 }
 get("#cancel").onclick=stopCamera;
 dialog.oncancel=stopCamera;
-window.addEventListener("pagehide",stopCamera);
+document.addEventListener("visibilitychange",()=>{
+  if (document.hidden && dialog.open) stopCamera();
+});
+window.addEventListener("pagehide",()=>{
+  // A page restored from browser history can retain its JS heap and canvases.
+  session++;
+  stopCamera();
+  if (review.open) review.close();
+  strip.replaceChildren();
+  releaseModel(model);
+  model=undefined;
+  photos.fill(null);
+  photo.value="";
+  comparing=false;
+  busy(false);
+  paint();
+  message();
+});
 get("#camera").onclick=async()=>{
   if (!navigator.mediaDevices?.getUserMedia) return message("Camera unavailable. Upload a photo instead.",true);
   const id=++requestId;
@@ -169,6 +264,11 @@ get("#camera").onclick=async()=>{
     const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
     if (id!==requestId) return stream.getTracks().forEach(track=>track.stop());
     video.srcObject=stream;
+    stream.addEventListener("inactive",()=>{
+      if (id!==requestId) return;
+      stopCamera();
+      message("Camera disconnected. Reconnect it and retry, or upload a photo.",true);
+    },{once:true});
     await video.play();
     // A video can start playing with a temporary 2 x 2 frame before the first real image.
     while (id===requestId && (video.readyState<2 || Math.min(video.videoWidth,video.videoHeight)<128)) {

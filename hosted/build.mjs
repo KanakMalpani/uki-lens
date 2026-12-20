@@ -1,15 +1,32 @@
 // Static allowlist. Never publish the checkout, photos, product files or local traces.
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, lstat, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 process.chdir(fileURLToPath(new URL(".", import.meta.url)));
 const vision = "node_modules/@mediapipe/tasks-vision";
-await mkdir("dist/wasm",{recursive:true});
-for (const file of ["index.html","studio.css","preview.mjs","frames.mjs","vercel.json"]) {
+const pages=["index.html","studio.css","preview.mjs","frames.mjs"];
+const runtime=["vision_bundle.mjs","wasm/vision_wasm_internal.js","wasm/vision_wasm_internal.wasm",
+  "wasm/vision_wasm_nosimd_internal.js","wasm/vision_wasm_nosimd_internal.wasm"];
+const allowed=new Set([...pages,...runtime,"fonts.css","vercel.json","LICENSE-Apache-2.0.txt","face_landmarker.task"]);
+// Never sweep an old staging directory into a static deployment.
+for (const dir of ["","wasm/"]) {
+  const target="dist/"+dir;
+  await mkdir(target,{recursive:true});
+  if (!(await lstat(target.slice(0,-1))).isDirectory()) throw Error("Expected a regular output directory");
+  for (const item of await readdir(target,{withFileTypes:true})) {
+    if (!dir && item.name==="wasm" && item.isDirectory()) continue;
+    if (!item.isFile() || !allowed.has(dir+item.name)) {
+      throw Error("Unexpected file in dist. Inspect the output directory before publishing.");
+    }
+  }
+}
+for (const file of pages) {
   await copyFile(file,"dist/"+file);
 }
-for (const file of ["vision_bundle.mjs","wasm/vision_wasm_internal.js","wasm/vision_wasm_internal.wasm",
-  "wasm/vision_wasm_nosimd_internal.js","wasm/vision_wasm_nosimd_internal.wasm"]) {
+// An exported stage needs the response headers, without another build.
+const {headers}=JSON.parse(await readFile("vercel.json","utf8"));
+await writeFile("dist/vercel.json", JSON.stringify({headers},null,2));
+for (const file of runtime) {
   await copyFile(vision+"/"+file,"dist/"+file);
 }
 await copyFile("../LICENSE-Apache-2.0.txt","dist/LICENSE-Apache-2.0.txt");

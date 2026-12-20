@@ -39,7 +39,19 @@ button:disabled{opacity:.52;cursor:wait}
 #status.error{color:#aa340b}
 .choices{grid-template-columns:1.25fr 1fr;gap:12px;margin-top:14px}
 .choices button{min-height:54px}
-.note{margin-top:20px;padding-top:17px;border-top:1px solid var(--line)}
+.note{margin-top:9px;line-height:1.4}
+.profile{border:0;border-top:1px solid var(--line);border-radius:0;justify-content:flex-start;background:none;color:var(--green);width:100%;margin-top:14px;padding:12px 0 2px}
+.profile strong{font:500 34px/1.1 "Playfair Display",Georgia,serif;letter-spacing:-1.5px}
+.profile span:last-child{margin-left:auto;font-size:22px}
+#review{width:min(96%,1230px);max-height:94dvh;padding:clamp(14px,2vw,32px)}
+.reviewHeader{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:16px}
+.reviewHeader h2{margin:0}
+.reviewHeader button{background:none;min-height:40px}
+#strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#strip figure{margin:0}
+#strip canvas{width:100%;height:min(55vh,38vw);display:block;object-fit:contain;background:#f3f4ef}
+#strip figcaption{padding:10px 0;font-weight:600}
+#angleNote{font-size:1rem;margin-top:8px}
 a{color:var(--green);text-underline-offset:3px}
 .actions{flex-wrap:wrap;justify-content:center;gap:4px}
 .actions button{border:none;font-size:.9rem;text-decoration:underline;text-underline-offset:4px}
@@ -66,6 +78,8 @@ video{width:100%;max-height:55vh;transform:scaleX(-1);background:var(--ink)}
   #finish{font-size:.66rem}
 }
 @media(max-width:760px){
+  #strip{grid-template-columns:1fr}
+  #strip canvas{height:min(57vh,105vw)}
   header{height:64px}
   header .kicker{display:none}
   .private{font-size:.76rem;gap:5px}

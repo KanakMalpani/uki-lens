@@ -21,24 +21,43 @@ export const designs = [
 ].map(([name,shape,finish,mm,gauge,ink,light,tint])=>({name,shape,finish,mm,gauge,ink,light,tint}));
 
 const clamp = (v,min,max)=>Math.min(max,Math.max(min,v));
-function placement(canvas, points, mm) {
+// Scale z in the same units as x. A face turned towards image right
+// exposes its nearer hinge on the left edge of the image.
+export function placement(canvas, points, mm) {
   const {width:w,height:h} = canvas;
-  if (!points) return {x:w/2, y:h*.47, roll:0, skew:0, scale:w/390};
+  if (!points) return {x:w/2, y:h*.47, roll:0, skew:0, compression:1, scale:w/390};
   const xy = i => [points[i].x*w,points[i].y*h];
   const [lx,ly] = xy(468), [rx,ry] = xy(473);
   const span = Math.hypot(rx-lx,ry-ly);
   const breadth = Math.hypot(...xy(454).map((v,i)=>v-xy(234)[i]));
-  const scale = clamp(span*mm/63, breadth*.91, breadth*1.15)/300;
-  const roll = Math.atan2(ry-ly,rx-lx);
-  const skew = clamp((points[454].z-points[234].z)*w/breadth,-.65,.65);
-  const [x,y] = xy(6);
-  return {x,y:y+scale*3,roll,scale,skew,ear:xy(skew>0?356:127)};
+  const depth=(points[454].z-points[234].z)*w;
+  const yaw=Math.atan2(depth,breadth);
+  const skew=-Math.sin(yaw);
+  const compression=Math.max(.42,Math.cos(yaw));
+  const faceWidth=Math.hypot(breadth,depth);
+  const opticalWidth=clamp(span/compression*mm/63,faceWidth*.91,faceWidth*1.15);
+  // Change the apparent width on a turn while preserving the lens height.
+  const scale=(opticalWidth+(faceWidth*mm/136-opticalWidth)*skew**2)/300;
+  const roll=clamp(Math.atan2(ry-ly,rx-lx),-.42,.42);
+  const [noseX,noseY] = xy(6);
+  // Keep the bridge on the nasal midline but measure lens height from the
+  // eye line. The nose landmark projects lower as the head pitches down.
+  const c=Math.cos(roll),s=Math.sin(roll);
+  const belowEyes=(noseY-(ly+ry)/2)*c-(noseX-(lx+rx)/2)*s;
+  const lift=clamp(belowEyes,-14*scale,24*scale);
+  const x=noseX+s*lift, y=noseY-c*lift;
+  // The mesh ends on the temple, just short of the ear. Estimate a short
+  // extension along the local horizontal and feather its hidden end.
+  const [tx,ty]=xy(skew>0?356:127);
+  const reach=skew*faceWidth*.135;
+  return {x,y,roll,scale,skew,compression,yaw:yaw*180/Math.PI,
+          ear:[tx+c*reach,ty+s*reach]};
 }
 
 export function drawFrame(canvas, frame, points) {
   const ctx = canvas.getContext("2d");
   const {shape,ink,light,tint,gauge,mm} = frame;
-  const {x,y,scale,skew,roll,ear} = placement(canvas,points,mm);
+  const {x,y,scale,skew,roll,ear,compression} = placement(canvas,points,mm);
   ctx.save();
   if (!points) {
     ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -65,11 +84,14 @@ export function drawFrame(canvas, frame, points) {
   const material = ctx.createLinearGradient(0,-48,0,66);
   for (const [offset,color] of [[0,ink],[.1,light],[.22,ink],[.65,ink],[.92,light],[1,ink]]) material.addColorStop(offset,color);
   const bridge = shape==="Pilot"?"M-19 -13 Q0 -25 19 -13 M-39 -36 Q0 -30 39 -36":"M-17 -9 Q0 -22 17 -9";
+  ctx.save();
+  ctx.scale(compression,1);
   stroke(bridge,material,gauge);
+  ctx.restore();
   const rim = new Path2D(shapes[shape]);
   for (const side of [-1,1]) {
     ctx.save();
-    const width=1+side*skew*.31;
+    const width=compression*(1+side*skew*.23);
     ctx.scale(side*width,1);
     const hingeY=shape==="Slim"?-16:-23;
     const hingeX={Round:134, Oval:139, Wing:142, Pilot:134, Slim:141, Square:143}[shape];
@@ -78,7 +100,12 @@ export function drawFrame(canvas, frame, points) {
       const endX=side*(dx*Math.cos(roll)+dy*Math.sin(roll))/scale/width;
       const endY=(-dx*Math.sin(roll)+dy*Math.cos(roll))/scale;
       if (endX>hingeX+1) {
-        stroke("M"+hingeX+" "+hingeY+" L"+endX+" "+endY,ink,gauge*.87);
+        const arm=ctx.createLinearGradient(hingeX,hingeY,endX,endY);
+        arm.addColorStop(0,ink);
+        arm.addColorStop(.68,ink);
+        arm.addColorStop(.87,ink+"cd");
+        arm.addColorStop(1,ink+"00");
+        stroke("M"+hingeX+" "+hingeY+" L"+endX+" "+endY,arm,gauge*.87);
       }
     }
     const glass = ctx.createLinearGradient(60,-30,85,67);

@@ -2,7 +2,11 @@
 
 Try on eyewear from a product catalogue, compare frames on the same face, and inspect the hinges and arms from either side. Uki Lens combines facial landmarks, portrait synthesis and projection of the original catalogue photographs.
 
-[Run locally](#run-locally) · [Catalogue layout](#catalogue-layout) · [GPU handoff](hosted/GPU-HANDOFF.md) · [Tests](#tests)
+[Run locally](#run-locally) · [Catalogue layout](#catalogue-layout) · [GPU handoff](hosted/GPU-HANDOFF.md) · [Engineering evidence](docs/engineering-evidence.md) · [Tests](#tests)
+
+**Browser preview** uses ten original designs. Upload a photo or use the camera. For the 60° comparison, supply a front photo and both side photos. The preview estimates the actual turn and flags angles outside 55–65°. Your photos stay on your device. No GPU service is connected.
+
+**Full local application** uses a catalogue and can generate additional views. The following modes are available locally.
 
 | Experience | Photos | What you see |
 | --- | --- | --- |
@@ -69,7 +73,7 @@ This source release excludes private catalogues, portraits, credentials, evaluat
 ```sh
 uv sync --locked --group dev
 uv run --locked python -B -m unittest discover -s tests -q
-node --test tests/web.test.mjs tests/gpu-build.test.mjs tests/gpu-routes.test.mjs
+node --test tests/browser-preview.test.mjs tests/web.test.mjs tests/gpu-build.test.mjs tests/gpu-routes.test.mjs
 ```
 
 Use Node.js 22 or newer for the JavaScript tests. Automated tests cover software behaviour. A quality or cost comparison also needs representative inputs, a measured runtime and a declared hourly rate. See [the evaluation tools](eval/) for offline experiments.

@@ -10,7 +10,7 @@ from unittest.mock import call, patch
 
 from PIL import Image
 
-from eval import monitor
+from eval import monitor, recovery_check
 from tests.test_release_gate import case
 
 
@@ -209,6 +209,65 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(monitor.main(args+["--recheck"]), 1)
         self.assertEqual(self.post.call_count, 1)
         self.assertNotIn("private-message", self.out.getvalue())
+
+    def test_release_hold_retests_failure_then_every_case_and_catches_new_loss(self):
+        args = ["--case", "0", "900000001", "--case", "1", "900000001", "--interval", "0"]
+        good = [self.ok, self.denied]
+        damaged = report()
+        damaged["results"][0]["views"][1]["hinge_overlap_px"] = 0
+        self.post.side_effect = good + [(200, damaged)] + good * 2 + [(503, {})] + good * 4
+        self.assertEqual(recovery_check.main(args), 1)
+        self.assertIn('"failed_stage": "geometry"', self.out.getvalue())
+        self.assertEqual(recovery_check.main(args), 1)
+        self.assertEqual(recovery_check.main(args[:3]+["--after-repair"]), 1)
+        self.assertEqual(recovery_check.main(args+["--after-repair", "--port", "9001"]), 1)
+        self.assertEqual(self.post.call_count, 3)
+        # Fixed case passes twice, but another, previously healthy case now fails.
+        self.assertEqual(recovery_check.main(args+["--after-repair"]), 1)
+        self.assertEqual(recovery_check.main(args+["--after-repair"]), 0)
+        self.assertEqual([c.args[1][-1] for c in self.post.call_args_list if "/api/try" in c.args[1]],
+                         list("011100001"))
+        self.assertFalse(self.path.with_suffix(".hold.json").exists())
+        self.assertEqual(json.loads(self.out.getvalue().splitlines()[-1]),
+                         dict(passed=True, rechecked=1, full_passes=2, action="recovered"))
+        self.assertEqual(recovery_check.main(args+["--after-repair"]), 1)
+        data = self.out.getvalue() + "".join(path.read_text() for path in self.path.parent.glob("*.json"))
+        for private in ("private-token", "900000001", "images", "session", "/9j/"):
+            self.assertNotIn(private, data)
+
+    def test_release_cannot_clear_policy_by_rerunning_or_skipping_case(self):
+        args = ["--case", "0", "900000001", "--case", "1", "900000001", "--interval", "0"]
+        self.post.side_effect = [self.ok, (204, None)] + [self.ok, self.denied] * 4
+        self.assertEqual(recovery_check.main(args), 1)
+        self.assertEqual(recovery_check.main(args+["--after-repair"]), 1)
+        self.assertEqual(self.post.call_count, 2)
+        self.assertIn("investigate_policy", self.out.getvalue())
+        self.assertEqual(monitor.main(["--pid", "900000001", "--recheck", "--ack-policy",
+                                       "--interval", "0"]), 0)
+        self.assertEqual(recovery_check.main(args), 1)
+        self.assertEqual(self.post.call_count, 6)
+        self.assertEqual(recovery_check.main(args+["--after-repair"]), 0)
+        self.assertEqual(self.post.call_count, 10)
+
+    def test_release_recheck_stops_at_first_repeat_failure(self):
+        args = ["--case", "0", "900000001", "--interval", "0"]
+        self.post.side_effect = [TimeoutError(), self.ok, self.denied, TimeoutError()]
+        self.assertEqual(recovery_check.main(args), 1)
+        self.assertEqual(recovery_check.main(args+["--after-repair"]), 1)
+        self.assertEqual(self.post.call_count, 4)
+        self.path.with_suffix(".hold.json").write_text("private-broken")
+        self.assertEqual(recovery_check.main(args+["--after-repair"]), 1)
+        self.assertNotIn("private", self.out.getvalue())
+
+    def test_release_rejects_duplicate_or_unbounded_cases_before_http(self):
+        case = ["--case", "1", "900000001"]
+        with contextlib.redirect_stderr(io.StringIO()):
+            for args in (case + case, case + ["--interval", "nan"], ["--case", "00", "1"],
+                         ["--case", "0", "1,2"],
+                         [v for i in range(41) for v in ("--case", str(i), "1")]):
+                with self.assertRaises(SystemExit):
+                    recovery_check.main(args)
+        self.post.assert_not_called()
 
     def test_reject_unbounded_or_multiframe_requests(self):
         with contextlib.redirect_stderr(io.StringIO()):

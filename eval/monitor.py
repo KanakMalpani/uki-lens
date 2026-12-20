@@ -159,9 +159,11 @@ def _advance(pending, key, row):
     return "recovered"
 
 
-def monitor(port, sample, pid, rounds=1, interval=2, retries=0, *,
-            recheck=False, ack_policy=False, status=False):
-    key = hashlib.sha256(f"{port}/{sample}/{pid}".encode()).hexdigest()[:16]
+def _case_key(port, sample, pid):
+    return hashlib.sha256(f"{port}/{sample}/{pid}".encode()).hexdigest()[:16]
+
+
+def _load_state():
     queue = HISTORY.with_suffix(".pending.json")
     history = json.loads(HISTORY.read_text(encoding="utf-8")) if HISTORY.exists() else []
     if queue.exists():
@@ -171,14 +173,23 @@ def monitor(port, sample, pid, rounds=1, interval=2, retries=0, *,
         pending = {}
         for row in history:
             _advance(pending, row["case"], row)
+    if not isinstance(history, list) or not isinstance(pending, dict):
+        raise ValueError("Invalid monitor state")
+    # Never print arbitrary strings from a damaged local state file.
+    for incident in pending.values():
+        if (incident["stage"] not in FAILURE_STAGES or type(incident["policy"]) is not bool
+                or type(incident["clean"]) is not int or incident["clean"] not in (0, 1)):
+            raise ValueError("Invalid incident")
+    return queue, history, pending
+
+
+def monitor(port, sample, pid, rounds=1, interval=2, retries=0, *,
+            recheck=False, ack_policy=False, status=False):
+    key = _case_key(port, sample, pid)
+    queue, history, pending = _load_state()
     last = next((r for r in reversed(history) if r["case"] == key), None)
     previous = last["passed"] if last else None
     incident = pending.get(key)
-    # Never print arbitrary strings from a damaged local state file.
-    if key in pending and (incident["stage"] not in FAILURE_STAGES
-                           or type(incident["policy"]) is not bool
-                           or type(incident["clean"]) is not int or incident["clean"] not in (0, 1)):
-        raise ValueError("Invalid incident")
     locked = bool(incident and incident["policy"])
     if status or locked != ack_policy or (recheck and not incident):
         state = "ack_required" if locked else "pending" if incident else "ok" if last else "unseen"
