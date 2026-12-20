@@ -1,5 +1,7 @@
 # Uki Lens
 
+[Open the live try-on studio](https://uki-lens.vercel.app/)
+
 Try on eyewear from a product catalogue, compare frames on the same face, and inspect the hinges and arms from either side. Uki Lens combines facial landmarks, portrait synthesis and projection of the original catalogue photographs.
 
 [Run locally](#run-locally) · [Catalogue layout](#catalogue-layout) · [GPU handoff](hosted/GPU-HANDOFF.md) · [Engineering evidence](docs/engineering-evidence.md) · [Tests](#tests)
@@ -63,6 +65,15 @@ uv run --locked python run.py --data "../new_data" --photo "../selfie.jpg" --ids
 - [Verification](tryon/verify.py) checks likeness, rim visibility, product colour and temple continuity. Inspection results cannot authorize cart or sizing actions.
 
 ## Hosting and privacy
+
+The [live site](https://uki-lens.vercel.app/) is a static Vercel deployment. To reproduce the browser build, use Node.js 22 or later and run the following from the repository root.
+
+```sh
+npm ci --prefix hosted --ignore-scripts --no-audit --no-fund
+npm run build --prefix hosted
+```
+
+Publish only the contents of `hosted/dist` to the static project. The build checks the browser landmark model against a pinned hash and rejects unexpected files in the output directory. This deployment is manual. Pushing to GitHub does not update it.
 
 The [standalone browser preview](hosted/) uses ten original frame designs and performs landmark fitting on the device. The full Python application uses catalogue photographs and a model worker. For a hosted GPU deployment, follow the [GPU handoff guide](hosted/GPU-HANDOFF.md). The operator controls the worker and must disclose where uploaded photos are processed. The worker runs until manually stopped unless a time limit is configured.
 
