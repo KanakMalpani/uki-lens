@@ -66,14 +66,16 @@ uv run --locked python run.py --data "../new_data" --photo "../selfie.jpg" --ids
 
 ## Hosting and privacy
 
-The [live site](https://uki-lens.vercel.app/) is a static Vercel deployment. To reproduce the browser build, use Node.js 22 or later and run the following from the repository root.
+The [live site](https://uki-lens.vercel.app/) deploys from GitHub. Pushes to `main` trigger a Vercel production build of the browser preview. Vercel uses `hosted` as the project root and publishes only `hosted/dist`. Keep access to files outside the project root enabled during builds so the build can read the shared fonts and licence.
+
+To reproduce the browser build, use Node.js 22 or later and run the following from the repository root.
 
 ```sh
 npm ci --prefix hosted --ignore-scripts --no-audit --no-fund
 npm run build --prefix hosted
 ```
 
-Publish only the contents of `hosted/dist` to the static project. The build checks the browser landmark model against a pinned hash and rejects unexpected files in the output directory. This deployment is manual. Pushing to GitHub does not update it.
+The build checks the browser landmark model against a pinned hash and rejects unexpected files in the output directory. The GitHub deployment never starts a GPU worker or opens a tunnel.
 
 The [standalone browser preview](hosted/) uses ten original frame designs and performs landmark fitting on the device. The full Python application uses catalogue photographs and a model worker. For a hosted GPU deployment, follow the [GPU handoff guide](hosted/GPU-HANDOFF.md). The operator controls the worker and must disclose where uploaded photos are processed. The worker runs until manually stopped unless a time limit is configured.
 

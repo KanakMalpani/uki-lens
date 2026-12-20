@@ -1,5 +1,7 @@
 # Switch the Uki Lens GPU host
 
+This procedure applies to a separately authorised GPU deployment. The public GitHub project builds the on-device preview from `hosted/` on pushes to `main`. Keep that project on-device. For the commands below, use a GPU project configured to deploy from the root of its generated stage. A browser build would otherwise replace the GPU storefront on the next push.
+
 The website stays on its existing Vercel domain. A dedicated worker on the operator's computer runs the model. The website routes seven same-origin API paths through a restricted adapter. The model server stays on loopback.
 
 **For an agent on the new computer**, paste the [handoff prompt](GPU-PROMPT.txt) after opening this checkout. The operator should be authorized to process the uploaded photos and use the catalogue. The website explains that photos travel through Vercel and Cloudflare to the operator's machine.
