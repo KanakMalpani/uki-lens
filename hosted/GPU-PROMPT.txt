@@ -1,0 +1,9 @@
+Use my confirmed Vercel project, team and production URL in place of every placeholder. Ask for missing values before starting a tunnel or deploying.
+
+Set up this computer as the GPU host for Uki Lens. Work in the checkout or extracted code folder containing run.py. Read hosted/GPU-HANDOFF.md and follow it end to end. Keep the model, catalogue, UI and website URL unchanged. Use the current GPU worker with --deep-turns and --economy. Standard try-on must work with one photo, and 60° requires front, left and right photos.
+
+Check CUDA, uv, Node and cloudflared. Locate the authorized local PID catalogue, matching sizes and display settings. Ask me for a missing catalogue path or permission when necessary. Run the handoff tests. Start hosted/gpu_session.py with --data, the site https://your-project.vercel.app and a fresh private state directory under data/. Keep it running independently of this chat. Omit --minutes. I will stop it myself. Never open the model server or a firewall port to the internet.
+
+Verify the new tunnel and build a fresh stage using hosted/gpu-routes.mjs with --check. Keep route.json, the staged vercel.json and all credentials private. Never print the private URL or key, add them to Git or send them in chat. If I have authorized deployment access to the existing your-project project in the correct Vercel team, deploy only that stage and run --verify against the existing production domain. If access is missing, leave the host running and tell me how to pass the private route file securely to the owner for step 3. Do not create another project or publish any data.
+
+Use only authorized test photos. Check the live catalogue, a one-photo try-on and a three-photo 60° preview. Report what actually passed, whether production points to this GPU, the public site URL, and the exact manual stop command for this session. Do not claim the switch succeeded until the live launch ID matches.

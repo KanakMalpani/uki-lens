@@ -1,0 +1,88 @@
+#profileGuide { font-size:15px; line-height:1.45; margin-top:14px; color:var(--ink); max-width:45ch; text-wrap:balance }
+#slots:not([hidden]) + .guide strong { display:block; margin-bottom:4px; text-wrap:balance }
+#preview60 { color:#103d36; border-color:#103d36; padding:14px 20px; flex:none }
+#preview60:enabled:hover { background:#f2f5f2 }
+@media(max-width:760px) {
+  #preview60 { grid-column:1/-1; width:100% }
+}
+@media(min-width:780px) {
+  #templePhotos.threePortraits { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+@media(max-width:779px) {
+  #templePhotos.threePortraits { grid-template-columns:1fr }
+}
+.profileEntry {
+  display:flex; align-items:center; gap:22px; margin-top:20px;
+}
+#openProfile60 {
+  background:#103d36; color:#fff; border:0; padding:12px 22px;
+  font-size:18px; line-height:1.15; gap:16px; min-height:68px; flex:none;
+}
+#openProfile60:hover { background:#18564b }
+#openProfile60 strong {
+  font:600 38px/1 Gantari,Arial,sans-serif; letter-spacing:-.05em;
+  border-right:1px solid #ffffff66; padding-right:16px;
+}
+#openProfile60 span:last-child { font-size:24px; font-weight:400 }
+#profileHint60 { font-size:15px; color:var(--muted); line-height:1.4; max-width:52ch }
+#templeDialog #deep60 { color:#103d36; font-size:20px; font-weight:700 }
+#templeDialog #deep60[aria-pressed=true] { background:#103d36; border-color:#103d36; color:white }
+@media(max-width:700px) {
+  .profileEntry { flex-direction:column; gap:8px; align-items:stretch; margin-top:14px }
+  #openProfile60 { width:100%; padding:10px; gap:12px; font-size:16px; min-height:60px }
+  #openProfile60 strong { font-size:34px; padding-right:12px }
+  #profileHint60 { font-size:13px; max-width:none }
+  #templeDialog #deep60 { font-size:16px }
+}
+#templeDialog .deepWarning { grid-column:1/-1; margin:0; text-align:center; overflow-wrap:anywhere }
+#templeDialog .alignFront {
+  grid-column:1/-1; text-align:center; padding:clamp(20px,5vw,52px) 16px;
+  background:#f2f5f2; border-radius:12px
+}
+#templeDialog .alignFront h3 { margin:0; font-size:22px; line-height:1.2 }
+#templeDialog .alignFront p { max-width:42ch; margin:12px auto 20px; line-height:1.5 }
+#templeDialog .alignFront button { background:#103d36; color:white; padding:12px 20px }
+#templeDialog .deepFocus {
+  grid-column:1/-1; justify-self:center; display:flex; padding:3px;
+  background:#efeeec; border-radius:24px; width:min(100%,310px)
+}
+#templeDialog .deepFocus button {
+  flex:1; border:none; border-radius:20px; min-height:36px; padding:4px;
+  font-size:14px; color:var(--muted)
+}
+#templeDialog .deepFocus button[aria-pressed=true] { color:white; background:var(--ink) }
+#templeDialog #angleStatus:not(:empty) + #templePhotos .deepFocus { display:none }
+#templeDialog .deepSolo { grid-column:1/-1 }
+@media(min-width:621px) {
+  #templeDialog .deepSolo:has(.templeDetail) {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:18px; align-items:center
+  }
+  #templeDialog .deepSolo figcaption { grid-column:1/-1 }
+  #templeDialog .deepSolo .templeDetail { margin:0 }
+  #templeDialog .deepSolo .templeDetail img { max-height:40dvh }
+  #templeDialog .deepSolo:not(:has(.templeDetail)) { width:min(100%,460px); justify-self:center; text-align:center }
+}
+#templeDialog .deepPortrait { height:clamp(220px,40dvh,440px) }
+#templeDialog:has(#deep60[aria-pressed=true]) #angleStatus:not(:empty) {
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  font-weight:600; color:var(--ink); margin:0 0 12px; text-align:center;
+}
+#templeDialog:has(#deep60[aria-pressed=true]) #angleStatus:not(:empty)::before {
+  content:""; flex:none; width:14px; height:14px; border-radius:50%;
+  border:2px solid var(--line); border-top-color:currentColor;
+  animation:deepTurnWait .9s linear infinite;
+}
+@keyframes deepTurnWait { to { transform:rotate(1turn) } }
+@media(prefers-reduced-motion:reduce) {
+  #templeDialog:has(#deep60[aria-pressed=true]) #angleStatus:not(:empty)::before { animation:none }
+}
+#templeDialog:has(#deep60[aria-pressed=true]) #angleStatus:not(:empty) + #templePhotos {
+  opacity:.42;
+}
+@media(max-width:700px) {
+  #templeDialog .templeModes button { flex:1; padding:10px 2px; line-height:1.25; min-height:48px; text-wrap:balance }
+}
+@media(max-width:620px) {
+  #templeDialog .deepFocus button { min-height:40px; font-size:13px }
+  #templeDialog .deepPortrait { height:min(96vw,390px); max-height:none }
+}

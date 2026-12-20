@@ -1,0 +1,21 @@
+#templeDialog { width:min(95vw,960px); max-height:94dvh; overflow:auto; padding:clamp(14px,2vw,26px) }
+#templeHeading { font-size:clamp(20px,3vw,32px); letter-spacing:-.035em }
+#closeTemple { font-size:28px; line-height:1; padding:5px 10px; border:none }
+.templeModes { display:flex; margin:14px 0; border-bottom:1px solid var(--line) }
+.templeModes button { font-size:clamp(13px,1.6vw,17px); border:none; padding:10px 16px; color:var(--muted); border-bottom:3px solid transparent }
+.templeModes [aria-pressed=true] { color:var(--ink); border-color:var(--ink); font-weight:700 }
+#templeDialog p { font-size:14px; color:var(--muted); margin:12px 0 0 }
+#templePhotos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px }
+#templePhotos figure { margin:0 }
+#templePhotos figcaption { font-size:15px; font-weight:600; text-align:center; padding:4px 0 8px }
+#templePhotos img { width:100%; display:block }
+.templePortrait { height:clamp(210px,35dvh,380px); object-fit:contain; object-position:center; background:white }
+.templeDetail { margin-top:8px; background:white }
+.templeDetail img { max-height:32dvh; object-fit:contain }
+.templeProduct { grid-column:1/-1; max-height:65dvh; object-fit:contain }
+@media(max-width:620px) {
+  #templePhotos { grid-template-columns:1fr }
+  .templeModes button { flex:1; padding:10px 2px }
+  #templeDialog .row { gap:4px }
+  .templePortrait { height:300px; max-height:86vw }
+}

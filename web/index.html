@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="same-origin">
+  <title>Virtual Try-On · Uki Lens</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#top">Skip to try-on</a>
+<header>
+  <div class="bar">
+    <button id="menu" aria-label="Open menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h20M2 12h20M2 18h20"/></svg></button>
+    <a href="#top" class="brand" aria-label="Uki Lens virtual try-on">Uki <i>Lens</i></a>
+    <nav id="categories" aria-label="Shop on Lenskart">
+      <a href="https://www.lenskart.com/eyeglasses.html" target="_blank" rel="noreferrer">Eyeglasses</a>
+      <a href="https://www.lenskart.com/sunglasses.html" target="_blank" rel="noreferrer">Sunglasses</a>
+      <a href="https://www.lenskart.com/contact-lenses" target="_blank" rel="noreferrer">Contact Lenses</a>
+      <a href="https://www.lenskart.com/stores" target="_blank" rel="noreferrer">Stores</a>
+      <a href="https://www.lenskart.com/HTO" target="_blank" rel="noreferrer">Try @ Home</a>
+    </nav>
+    <div class="utilities">
+      <button id="find" aria-label="Search frames"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="m21 21-6-6m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"></path></svg><span>Search</span></button>
+      <button id="shortlist" aria-label="Your selected frames" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 24.5C14 24.5 2.625 18.375 2.625 11.1562C2.625 9.58982 3.24726 8.08754 4.3549 6.9799C5.46254 5.87226 6.96482 5.25 8.53125 5.25C11.002 5.25 13.1184 6.59641 14 8.75C14.8816 6.59641 16.998 5.25 19.4688 5.25C21.0352 5.25 22.5375 5.87226 23.6451 6.9799C24.7527 8.08754 25.375 9.58982 25.375 11.1562C25.375 18.375 14 24.5 14 24.5Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25"></path></svg><span id="savedCount" hidden></span></button>
+      <button id="basket" aria-label="Demo cart" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20.5625 20.125H9.97172C9.56189 20.1249 9.16508 19.981 8.85047 19.7184C8.53586 19.4558 8.32341 19.091 8.25016 18.6878L5.32984 2.625H2.625" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25"></path><path d="M10.0625 24.5C11.2706 24.5 12.25 23.5206 12.25 22.3125C12.25 21.1044 11.2706 20.125 10.0625 20.125C8.85438 20.125 7.875 21.1044 7.875 22.3125C7.875 23.5206 8.85438 24.5 10.0625 24.5Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25"></path><path d="M20.5625 24.5C21.7706 24.5 22.75 23.5206 22.75 22.3125C22.75 21.1044 21.7706 20.125 20.5625 20.125C19.3544 20.125 18.375 21.1044 18.375 22.3125C18.375 23.5206 19.3544 24.5 20.5625 24.5Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25"></path><path d="M7.71641 15.75H21.4484C21.8583 15.7499 22.2551 15.606 22.5697 15.3434C22.8843 15.0808 23.0967 14.716 23.17 14.3128L24.5 7H6.125" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25"></path></svg><span id="basketCount" hidden></span></button>
+      <button id="profile" aria-label="Private session" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 17.5C17.866 17.5 21 14.366 21 10.5C21 6.63401 17.866 3.5 14 3.5C10.134 3.5 7 6.63401 7 10.5C7 14.366 10.134 17.5 14 17.5Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25"></path><path d="M3.5 23.625C5.61859 19.9642 9.46641 17.5 14 17.5C18.5336 17.5 22.3814 19.9642 24.5 23.625" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25"></path></svg></button>
+    </div>
+  </div>
+</header>
+<main id="top">
+  <p id="startHelp">If the controls stay disabled, start the local server and open
+    <a href="http://127.0.0.1:8765/">Virtual Try-On in your browser</a>.</p>
+  <section id="setup">
+    <fieldset id="controls" disabled>
+      <section class="source" id="photoArea" aria-labelledby="intro">
+        <div class="preview">
+          <div id="campaign" role="img" aria-label="Uki Lens eyewear illustration">
+            <svg viewBox="0 0 360 146" fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+              <path d="M16 41h11m306 0h11M157 52q23-19 46 0"/>
+              <g fill="#ffffff59"><path d="M26 35Q30 20 90 20T158 38Q154 122 97 122T26 35Z"/>
+              <path d="M334 35Q330 20 270 20T202 38Q206 122 263 122T334 35Z"/></g>
+              <path d="M50 51q3 26 12 35m169-35q2 21 9 31" stroke="#fff" stroke-width="5"/>
+            </svg>
+          </div>
+          <img id="preview" alt="Selected selfie" hidden>
+          <strong id="sampleName" hidden></strong>
+        </div>
+        <div class="panel">
+          <div class="eyebrow">01 &nbsp; / &nbsp; Your photos</div>
+          <h1 id="intro">Virtual <i>Try-On</i></h1>
+          <p class="lead" id="lead">Try frames with one selfie. We’ll estimate the two side views.</p>
+          <div class="modes" role="group" aria-label="Photo count">
+            <button id="one" aria-pressed="true">One photo</button>
+            <button id="three" aria-pressed="false">Three photos</button>
+          </div>
+          <div id="slots" role="group" aria-label="Choose a view" hidden></div>
+          <p class="guide"><strong id="pose">Face straight ahead, within 15° of centre.</strong> Use even light, remove glasses and keep both eyes visible.</p>
+          <p id="photoError" role="alert"></p>
+          <div class="photoActions">
+            <button id="camera" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg><span>Open camera</span></button>
+            <label id="upload" class="photoPicker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/></svg><span>Upload photo</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" id="photo">
+            </label>
+          </div>
+          <label class="photoPicker link" id="fallback" hidden>Take or choose a photo
+            <input type="file" accept="image/*" capture="user" id="devicePhoto">
+          </label>
+          <button type="button" class="link" id="browseSystem" hidden>Open system file picker</button>
+          <p id="pickerHelp" role="status" hidden>If no window opened, drop the photo here or paste it from the clipboard. You can also open this page in Chrome or Edge.</p>
+          <p id="photoHelp">You can also drop or paste one photo here. JPG, PNG or WebP up to 15 MB.</p>
+          <p id="photoStatus" role="status"></p>
+          <button id="remove" class="link" hidden>Remove photo</button>
+          <div id="practice" hidden>
+            <select id="samples" aria-label="Practice photo"></select>
+            <button id="use" class="link">Use sample &nbsp; →</button>
+          </div>
+          <p class="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Your photos stay on this device.</p>
+        </div>
+      </section>
+      <section class="picker" id="picker" aria-labelledby="pickTitle">
+        <div class="eyebrow">02 &nbsp; / &nbsp; Eyeglasses</div>
+        <div class="row tools">
+          <h2 id="pickTitle">Choose your <i>frames</i></h2>
+          <div class="actions">
+            <label class="searchBox"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="m21 21-6-6m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"></path></svg><input type="search" id="search" placeholder="Search by frame ID" aria-label="Search by PID"></label>
+            <button id="all">Use all 10</button>
+            <button id="clear" class="link">Clear</button>
+          </div>
+        </div>
+        <div id="grid"></div>
+        <div class="renderOptions">
+          <label for="renderProfile">Processing</label>
+          <select id="renderProfile" aria-describedby="profileHint">
+            <option value="standard">Standard</option>
+            <option value="economy">Economy</option>
+          </select>
+          <span id="profileHint">Economy runs checks in parallel. Compare several frames to share processing costs.</span>
+        </div>
+        <div class="runRow">
+          <strong id="count" aria-live="polite"></strong>
+          <div id="status" role="status">Loading catalogue…</div>
+          <button class="primary" id="run" disabled>Try on frames &nbsp; →</button>
+        </div>
+      </section>
+    </fieldset>
+  </section>
+  <section id="results" hidden>
+    <div class="row">
+      <h1 tabindex="-1" id="title">Your <i>try-on</i></h1>
+      <div class="actions"><button id="edit">Change frames</button><button id="retake">Retake</button></div>
+    </div>
+    <div id="switcher" role="group" aria-label="Frame results"></div>
+    <div class="row"><h2 id="current"></h2><span id="sizeInfo"></span></div>
+    <p id="reason" role="alert"></p>
+    <div id="accepted">
+      <div id="portraits"></div>
+      <div class="row">
+        <p id="viewSource"></p>
+        <div class="actions">
+          <button id="size">Check size</button>
+          <button id="save">Save portrait</button>
+          <button class="primary" id="cart">Add to demo cart</button>
+        </div>
+      </div>
+    </div>
+    <p id="feedback" role="status"></p>
+    <details>
+      <summary>Verification, timings &amp; estimated cost</summary>
+      <div id="trace"></div>
+    </details>
+  </section>
+  <details id="diagnostics">
+    <summary>Run diagnostics</summary>
+    <div class="row">
+      <span id="healthStatus" role="status"></span>
+      <button type="button" id="refreshHealth">Refresh</button>
+    </div>
+    <div id="healthData" hidden>
+      <dl>
+        <div><dt>Requests</dt><dd id="requests"></dd></div>
+        <div><dt>Completed sets</dt><dd id="completed"></dd></div>
+        <div><dt>Rejected sets</dt><dd id="rejected"></dd></div>
+        <div><dt>Approved actions</dt><dd id="allowed"></dd></div>
+        <div><dt>Denied actions</dt><dd id="denied"></dd></div>
+      </dl>
+      <p id="retakeCounts"></p>
+      <h3>Recent requests</h3>
+      <p id="recentSummary"></p>
+      <p>Newest first · Includes practice and monitor requests. Photos and IDs omitted. Local runs incur no cloud charge.</p>
+      <ol id="recentRuns"></ol>
+    </div>
+  </details>
+</main>
+<footer><div class="row"><a href="#top" class="brand" aria-label="Back to top">Uki <i>Lens</i></a><span>Virtual Try-On &nbsp; / &nbsp; Private demo</span><a href="https://www.lenskart.com/frame-size-guide" rel="noreferrer" target="_blank">Frame size guide ↗</a></div></footer>
+<dialog id="drawer" aria-labelledby="drawerTitle">
+  <div class="row"><h2 id="drawerTitle"></h2><button autofocus aria-label="Close" class="close">×</button></div>
+  <div id="drawerBody"></div>
+</dialog>
+<dialog id="live" aria-labelledby="cameraTitle">
+  <h2 id="cameraTitle"></h2>
+  <p id="cameraHint" role="status"></p>
+  <div class="cameraPreview">
+    <video id="feed" autoplay muted playsinline></video>
+    <div id="faceGuide" hidden aria-hidden="true">
+      <svg viewBox="0 0 240 320">
+        <ellipse cx="120" cy="160" rx="94" ry="132"/>
+        <path d="M10 160h42m136 0h42M120 16v24m0 240v24"/>
+      </svg>
+    </div>
+  </div>
+  <div class="actions"><button autofocus>Cancel</button><button class="primary" id="capture" disabled>Capture</button></div>
+</dialog>
+<dialog id="recovery" aria-labelledby="retryTitle" aria-describedby="advice">
+  <h2 id="retryTitle"></h2>
+  <p id="advice"></p>
+  <details id="failureDetails" hidden><summary>Why the check stopped</summary><pre id="failureTrace"></pre></details>
+  <div class="actions"><button>Close</button><button autofocus class="primary" id="retry">Retake photo</button></div>
+</dialog>
+<dialog id="review" aria-labelledby="reviewTitle" aria-describedby="reviewReason">
+  <h2 id="reviewTitle">Check your portraits</h2>
+  <p id="reviewReason"></p>
+  <div id="reviewPhotos"></div>
+  <div class="actions"><button autofocus>Go back</button><button id="approve" class="primary">Looks right · Add to cart</button></div>
+</dialog>
+<dialog id="zoom" aria-label="Inspect portrait">
+  <div class="row"><strong id="angle"></strong><button autofocus>Close ×</button></div>
+  <button id="magnify" aria-label="Toggle magnification"><img alt="Enlarged portrait" id="large"></button>
+  <p>Tap a point to zoom in or out.</p>
+</dialog>
+<dialog id="consent" aria-label="Save portrait">
+  <h2>Save a portrait</h2>
+  <p>Only save a photo of yourself or someone who gave you permission.</p>
+  <select id="choice" aria-label="View to save"></select>
+  <div class="actions"><button autofocus>Cancel</button><button class="primary" id="download">I consent · Save JPG</button></div>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Uki Lens · Virtual Try-On</title>
+  <meta name="description" content="Try ten sample eyewear designs on your own photos in your browser.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="studio.css">
+  <script type="module" src="preview.mjs"></script>
+</head>
+<body>
+  <header>
+    <strong class="wordmark"><svg width="52" height="29" viewBox="0 0 52 29" fill="none" stroke="currentColor" stroke-width="2.7" aria-hidden="true"><path d="M26 13C14 -7 2 3 2 14S14 35 26 15C38 -5 50 3 50 14S38 35 26 13Z"/></svg> Uki Lens</strong>
+    <span class="kicker">Vision Hack &nbsp; / &nbsp; Track 03</span>
+    <span class="private"><i></i> Photos stay on this device</span>
+  </header>
+  <main>
+    <section class="studio" aria-label="Virtual try-on">
+      <div class="stage">
+        <div class="art">
+          <canvas id="sample" width="1040" height="600" aria-label="Selected sample frame"></canvas>
+          <canvas id="result" hidden aria-label="Your try-on preview"></canvas>
+          <div class="legend"><span id="count"></span><span id="design"></span></div>
+          <div class="caption"><span id="name"></span><span id="finish"></span></div>
+        </div>
+        <div class="actions" hidden>
+          <button id="compare" aria-pressed="false">View original</button>
+          <button id="save">Save JPEG</button>
+          <button id="reset">Remove photo</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="kicker accent">In-browser preview</div>
+        <h1>Virtual <em>Try-On</em></h1>
+        <p>Try ten sample frames on your face. Start with a clear photo without glasses, then switch frames to compare.</p>
+        <div class="slots" aria-label="Choose a photo slot">
+          <button aria-pressed="true">Front</button><button aria-pressed="false">Your right</button><button aria-pressed="false">Your left</button>
+        </div>
+        <p id="hint">Face the camera with both eyes visible.</p>
+        <input type="file" id="photo" accept="image/jpeg,image/png,image/webp" hidden>
+        <div class="choices">
+          <button id="choose" class="solid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v6h16v-6M12 16V3M6 9l6-6 6 6"/></svg><span>Upload photo</span></button>
+          <button id="camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h5l2-3h6l2 3h5v14H2Z"/><circle cx="12" cy="13" r="4"/></svg>Camera</button>
+        </div>
+        <p id="status" role="status">JPEG, PNG or WebP · Up to 15 MB</p>
+        <p class="note">Each angle uses a photo you provide. For generated side views and real catalogue frames, <a href="#local">run the full model on your GPU</a>.</p>
+      </div>
+    </section>
+    <section class="collection" aria-labelledby="collection">
+      <h2 id="collection">Choose a frame <small>10 sample designs</small></h2>
+      <div id="frames"></div>
+    </section>
+    <section id="local">
+      <div><span class="kicker accent">For reviewers</span><h2>The full model</h2></div>
+      <div>
+        <p>The browser fits original sample designs to landmarks in each photo. It estimates placement and cannot measure physical fit. The full application uses catalogue photos and dimensions, generates two turns from one selfie, and checks identity and frame fit across all three views.</p>
+        <p>The local weights alone total 809 MB. That exceeds the <a href="https://vercel.com/docs/functions/limitations#bundle-size-limits">500 MB limit for a standard Vercel Python function</a> before counting PyTorch. This page has no remote GPU. Your photos stay in the browser.</p>
+        <p>Follow the <a href="https://github.com/KanakMalpani/uki-lens#run-locally">setup guide</a> to clone the repository on a computer with a CUDA-capable NVIDIA GPU and install <a href="https://docs.astral.sh/uv/">uv</a>. Put a product image at <code>../new_data/PID/101/front.png</code> relative to the repository, then run this command from its root.</p>
+        <pre><code>uv run --locked python run.py --data "../new_data" --deep-turns</code></pre>
+        <p>After the first model download, open <code>http://127.0.0.1:8765/</code> on that computer. Upload a selfie, select the product and choose <strong>Try on frames</strong>.</p>
+      </div>
+    </section>
+  </main>
+  <footer>Uki Lens &nbsp; · &nbsp; Browser preview <a href="LICENSE-Apache-2.0.txt">MediaPipe licence</a></footer>
+  <dialog aria-labelledby="camTitle">
+    <h2 id="camTitle">Take a photo</h2>
+    <video muted playsinline autoplay></video>
+    <div class="choices"><button id="snap" class="solid">Capture</button><button id="cancel">Cancel</button></div>
+  </dialog>
+</body>
+</html>

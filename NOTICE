@@ -1,0 +1,37 @@
+Vision Hack | Track 03 AI Try-On
+
+The local loader verifies separately downloaded model assets against SHA-256
+digests in tryon/assets.py. The repository contains no model weights.
+
+LivePortrait base layers and four base models
+Copyright (c) 2024 Kuaishou Visual Generation and Interaction Center
+MIT license, reproduced in LICENSE-LivePortrait.txt
+https://github.com/KwaiVGI/LivePortrait
+https://huggingface.co/KwaiVGI/LivePortrait
+This build uses custom pose control. It excludes the InsightFace package and
+weights distributed separately for face detection.
+
+OpenCV Zoo SFace
+https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface
+Apache License 2.0, reproduced in LICENSE-Apache-2.0.txt
+
+LaMa large-mask inpainting, TorchScript port
+https://github.com/advimman/lama
+https://huggingface.co/JosephCatrambone/big-lama-torchscript
+Apache License 2.0, reproduced in LICENSE-Apache-2.0.txt.
+Downloaded separately for the bounded single-photo frame removal step.
+
+MediaPipe and Google AI Edge image segmentation
+https://github.com/google-ai-edge/mediapipe
+https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter
+MediaPipe code is distributed under Apache License 2.0. The model loader
+fetches Google's SelfieMulticlass 256x256 float32 v1 separately.
+
+PyTorch
+https://github.com/pytorch/pytorch/blob/v2.8.0/LICENSE
+PyTorch is supplied separately under its BSD-style license and component notices.
+
+For additional packages and component terms, see uv.lock and the license files
+in their individual distributions. The synthetic benchmark in eval/timing.py
+downloads FLUX.2-klein-4B only when explicitly run.
+https://huggingface.co/black-forest-labs/FLUX.2-klein-4B

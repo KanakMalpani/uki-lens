@@ -1,0 +1,90 @@
+:root{--ink:#142b26;--green:#146049;--line:#d8dfd9;--grey:#4c5b54;color:var(--ink);background:#fffefa;font:16px/1.46 Gantari,Arial,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,p{margin:0}
+header,main,footer{width:min(91%,1250px);margin:auto}
+header,footer,.wordmark,.private,.legend,.caption,.actions,h2,button{display:flex;align-items:center}
+header,footer,.legend,.caption,h2{justify-content:space-between}
+header{height:84px;border-bottom:1px solid var(--line)}
+.wordmark{gap:10px;letter-spacing:-1.3px;font-size:29px}
+.kicker,.legend,#finish{font-size:.77rem;text-transform:uppercase;letter-spacing:.125em;font-weight:650}
+.accent,.private{color:var(--green)}
+.private{gap:9px;font-size:14px}
+i{display:block;background:#298265;border-radius:50%;height:7px;width:7px}
+.studio{display:grid;grid-template-columns:1.38fr 1fr;align-items:center;gap:clamp(36px,5.4vw,90px);padding:40px 0}
+.art{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;aspect-ratio:1.32;background:radial-gradient(ellipse at 50% 27%,#fbfbf4,#e4eae1 85%);border-radius:6px}
+.art.live{background:#e7eae6}
+.art.live .legend,.art.live .caption{display:none}
+.art canvas{display:block;width:100%;height:100%;object-fit:contain}
+.legend,.caption{position:absolute;inset:6% 5% auto;color:#41544b}
+.caption{top:auto;bottom:5%;align-items:baseline}
+#name{font:italic 500 clamp(22px,2.2vw,34px) "Playfair Display",Georgia,serif;color:var(--ink)}
+h1{font:500 clamp(44px,4.5vw,72px)/1.13 "Playfair Display",Georgia,serif;letter-spacing:-.05em;margin:10px 0 16px}
+em{color:var(--green)}
+p{color:var(--grey);font-size:1.09rem}
+button{justify-content:center;gap:9px;border:1px solid var(--ink);background:none;color:inherit;cursor:pointer;font:600 1rem/1.2 Gantari,Arial,sans-serif;min-height:48px;border-radius:4px;padding:10px}
+button svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+button:hover{background:#edf3eb}
+button:focus-visible,a:focus-visible{outline:3px solid #bc6119;outline-offset:3px}
+button:disabled{opacity:.52;cursor:wait}
+.solid{background:var(--ink);color:white}
+.solid:hover{background:var(--green)}
+.slots,.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:20px}
+.slots{border-bottom:1px solid var(--line)}
+.slots button{border:none;border-bottom:2px solid transparent;border-radius:0;color:var(--grey);font-weight:500;padding:6px 0}
+.slots button[aria-pressed=true]{border-color:var(--ink);font-weight:700;color:var(--ink)}
+.slots .added:after{content:'✓';color:var(--green)}
+#hint,#status,.note,small,footer{font-size:.93rem}
+#hint,#status{margin:12px 0}
+#status.error{color:#aa340b}
+.choices{grid-template-columns:1.25fr 1fr;gap:12px;margin-top:14px}
+.choices button{min-height:54px}
+.note{margin-top:20px;padding-top:17px;border-top:1px solid var(--line)}
+a{color:var(--green);text-underline-offset:3px}
+.actions{flex-wrap:wrap;justify-content:center;gap:4px}
+.actions button{border:none;font-size:.9rem;text-decoration:underline;text-underline-offset:4px}
+.collection{padding:12px 0 46px}
+h2{font:500 clamp(26px,2.4vw,35px)/1.2 "Playfair Display",Georgia,serif;letter-spacing:-.035em;margin-bottom:20px}
+small{font-family:Gantari,Arial,sans-serif;color:var(--grey);letter-spacing:0;font-weight:400}
+#frames{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+#frames button{border:1px solid #e8e9e2;display:block;padding:6px 9px 14px;background:#f6f6f1;font-size:.94rem}
+#frames button[aria-pressed=true]{background:#edf3eb;box-shadow:inset 0 0 0 1px var(--green);border-color:var(--green);color:var(--green)}
+#frames button:hover{border-color:var(--green)}
+#frames canvas{display:block;width:100%}
+#local{display:grid;grid-template-columns:1fr minmax(0,2fr);padding:45px 0 30px;gap:24px;border-top:1px solid var(--line)}
+#local h2{margin:8px 0}
+#local p{margin-bottom:16px}
+code{overflow-wrap:anywhere;font-size:.9rem}
+pre{padding:16px;border-radius:4px;white-space:pre-wrap;background:var(--ink);color:white}
+footer{padding:18px 0 28px;border-top:1px solid var(--line)}
+dialog{padding:20px;border:0;border-radius:6px;color:var(--ink);width:min(94%,600px)}
+dialog::backdrop{background:#081411ba}
+video{width:100%;max-height:55vh;transform:scaleX(-1);background:var(--ink)}
+@media(max-width:950px){
+  .studio{grid-template-columns:1fr 1fr;gap:24px}
+  .art{aspect-ratio:4/5}
+  #finish{font-size:.66rem}
+}
+@media(max-width:760px){
+  header{height:64px}
+  header .kicker{display:none}
+  .private{font-size:.76rem;gap:5px}
+  .wordmark{font-size:23px;gap:6px}
+  .wordmark svg{width:36px}
+  .studio,#local{display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:20px 0}
+  .art{aspect-ratio:1.66}
+  .art.live{aspect-ratio:1.08}
+  .caption{bottom:4%}
+  .legend{font-size:.66rem}
+  h1{font-size:39px;margin:4px 0 10px}
+  .slots,.note{margin-top:10px}
+  .note{padding-top:12px}
+  p{font-size:1rem}
+  #frames{grid-template-columns:repeat(2,1fr);gap:9px}
+  #frames button{font-size:.91rem}
+  .actions button{font-size:.82rem;padding:5px}
+  .choices button{font-size:.94rem;padding:5px}
+  .collection{padding-bottom:24px}
+  #local{gap:0}
+  footer,small{font-size:.8rem}
+}
