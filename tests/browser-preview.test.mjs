@@ -125,6 +125,48 @@ test("only a chosen design can persist and it can be forgotten without restoring
   assert.equal(blocked.get("#result").image,"test");
 });
 
+test("Beyond Lens keeps a remembered frame across the rename and respects Forget",()=>{
+  const oldKey="uki.preferred-design.v1", newKey="beyond-lens.preferred-design.v1";
+  const choice=frames.designs[3].name;
+  const saved=new Map([[oldKey,choice]]);
+  const storage={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
+  const first=preview(storage);
+  assert.equal(first.get("#sample").design,choice);
+  assert.deepEqual([...saved],[[newKey,choice]]);
+  saved.set(oldKey,frames.designs[1].name);
+  const next=preview(storage);
+  assert.equal(next.get("#sample").design,choice);
+  next.get("#remember").click();
+  assert.equal(saved.size,0);
+  assert.equal(preview(storage).get("#sample").design,frames.designs[0].name);
+});
+
+test("a full storage quota does not lose the previous choice or block Forget",()=>{
+  const oldKey="uki.preferred-design.v1", choice=frames.designs[2].name;
+  const saved=new Map([[oldKey,choice]]);
+  const page=preview({
+    getItem:k=>saved.get(k),
+    setItem(){ throw new Error("Quota exceeded"); },
+    removeItem:k=>saved.delete(k)
+  });
+  assert.equal(page.get("#sample").design,choice);
+  assert.equal(saved.get(oldKey),choice);
+  page.get("#remember").click();
+  assert.equal(saved.size,0);
+});
+
+test("saved JPEG names identify Beyond Lens, the frame and the selected view",async()=>{
+  const {get,slots,state,upload}=preview();
+  slots[1].click();
+  await upload("right");
+  const link={click(){ this.clicked=true; }};
+  state.document.createElement=tag=>{ assert.equal(tag,"a"); return link; };
+  get("#result").toDataURL=()=>"data:image/jpeg;base64,AA==";
+  get("#save").click();
+  assert.equal(link.download,"Beyond-Lens-"+frames.designs[0].name+"-right.jpg");
+  assert.equal(link.clicked,true);
+});
+
 test("bad replacements keep the selected design and the last good photo for each angle",async()=>{
   const {get,slots,model,upload,state}=preview();
   await upload("front");

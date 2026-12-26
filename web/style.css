@@ -1,4 +1,4 @@
-/* Uki Lens · virtual try-on */
+/* Beyond Lens · virtual try-on */
 :root {
   --ink:#101010; --paper:#fffefc; --muted:#5f5d59; --line:#d9d7d3;
   --pad:clamp(22px,3.7vw,82px); --head:clamp(68px,6vw,96px);
@@ -26,7 +26,7 @@ header { position:sticky; top:0; background:white; color:#333; z-index:5; box-sh
 .bar,.row,.actions,nav,.utilities,.photoActions,#practice,.privacy,.searchBox,#slots,.runRow { display:flex; align-items:center }
 .bar,.row,.runRow { justify-content:space-between }
 .bar { margin:auto; height:var(--head); max-width:2100px; padding:0 4.5vw; gap:3.6vw }
-.brand { display:flex }
+.brand { display:inline-block }
 .brand svg { width:clamp(60px,5.2vw,98px); height:auto }
 nav { gap:1.6vw; font-size:clamp(14px,1.18vw,19px); letter-spacing:-.025em; white-space:nowrap }
 .utilities { margin-left:auto; gap:clamp(12px,1.65vw,32px) }
@@ -310,6 +310,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #campaign { display:grid; place-items:center; background:linear-gradient(140deg,#e4eee8,#c8d8ce); color:#103731 }
 #campaign svg { width:77%; height:auto; transform:rotate(-8deg); filter:drop-shadow(0 15px 9px #09231b22) }
 .brand { color:inherit; text-decoration:none; font:600 24px/1 'Playfair Display',serif; letter-spacing:-1px; white-space:nowrap }
+@media (max-width:370px) {
+  .bar,.utilities { gap:8px }
+  header .brand { font-size:20px }
+}
 
 #review { width:min(94vw,820px); max-width:95vw }
 #reviewPhotos { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:12px 0 }

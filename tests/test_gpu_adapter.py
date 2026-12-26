@@ -96,7 +96,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(catalog["picks"], ["11", *map(str, range(1, 10))])
         self.assertEqual([f["pid"] for f in catalog["frames"]], catalog["picks"])
         cookie = response.headers["set-cookie"].lower()
-        for flag in ("__host-uki=", "httponly", "secure", "samesite=strict", "path=/"):
+        for flag in ("__host-beyond-lens=", "httponly", "secure", "samesite=strict", "path=/"):
             self.assertIn(flag, cookie)
         self.assertNotIn("domain=", cookie)
         for _ in range(2):

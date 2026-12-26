@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.exceptions import HTTPException
 
 
-COOKIE = "__Host-uki"
+COOKIE = "__Host-beyond-lens"
 MAX_FILE = 15_000_000
 MEDIA = {"image/jpeg", "image/png", "image/webp", "application/octet-stream"}
 BROWSER_TTL = 1800

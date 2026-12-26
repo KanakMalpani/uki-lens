@@ -1,8 +1,8 @@
-# Uki Lens
+# Beyond Lens
 
 [Open the live try-on studio](https://uki-lens.vercel.app/)
 
-Try on eyewear from a product catalogue, compare frames on the same face, and inspect the hinges and arms from either side. Uki Lens combines facial landmarks, portrait synthesis and projection of the original catalogue photographs.
+Try on eyewear from a product catalogue, compare frames on the same face, and inspect the hinges and arms from either side. Beyond Lens combines facial landmarks, portrait synthesis and projection of the original catalogue photographs.
 
 [Run locally](#run-locally) · [Catalogue layout](#catalogue-layout) · [GPU handoff](hosted/GPU-HANDOFF.md) · [Engineering evidence](docs/engineering-evidence.md) · [Tests](#tests)
 

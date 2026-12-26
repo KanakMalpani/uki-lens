@@ -13,12 +13,20 @@ const help=[
   "Turn to your left. Aim for 55–65° and keep your ear in view."
 ];
 let slot=0, selected=0, comparing=false, model, requestId=0, session=0;
-const preferenceKey="uki.preferred-design.v1";
+const preferenceKey="beyond-lens.preferred-design.v1";
+const legacyPreferenceKey="uki.preferred-design.v1";
 let preferred=-1, galleryPhoto;
 try {
-  const saved=window.localStorage.getItem(preferenceKey);
-  preferred=designs.findIndex(d=>d.name===saved);
+  const storage=window.localStorage;
+  const saved=storage.getItem(preferenceKey);
+  const legacy=storage.getItem(legacyPreferenceKey);
+  preferred=designs.findIndex(d=>d.name===(saved ?? legacy));
   if (preferred>=0) selected=preferred;
+  // Migrate only a recognised design name. A failed write leaves the old choice intact.
+  if (legacy!=null) {
+    if (saved==null && preferred>=0) storage.setItem(preferenceKey,designs[preferred].name);
+    storage.removeItem(legacyPreferenceKey);
+  }
 } catch { /* Storage is optional in private browsing. */ }
 
 function showPreference() {
@@ -38,6 +46,7 @@ function remember(index) {
   try {
     if (index<0) window.localStorage.removeItem(preferenceKey);
     else window.localStorage.setItem(preferenceKey,designs[index].name);
+    window.localStorage.removeItem(legacyPreferenceKey);
     preferred=index;
     showPreference();
   } catch {
@@ -158,7 +167,7 @@ get("#reset").onclick=()=>{ photos[slot]=null; comparing=false; message(); paint
 get("#save").onclick=()=>{
   if (!photos[slot] || comparing || get("#choose").disabled) return;
   const file=document.createElement("a");
-  file.download="Uki-"+designs[selected].name+"-"+["front","right","left"][slot]+".jpg";
+  file.download="Beyond-Lens-"+designs[selected].name+"-"+["front","right","left"][slot]+".jpg";
   file.href=result.toDataURL("image/jpeg",.95);
   file.click();
 };

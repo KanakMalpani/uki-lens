@@ -1,6 +1,6 @@
 Use my confirmed Vercel project, team and production URL in place of every placeholder. Ask for missing values before starting a tunnel or deploying.
 
-Set up this computer as the GPU host for Uki Lens. Work in the checkout or extracted code folder containing run.py. Read hosted/GPU-HANDOFF.md and follow it end to end. Keep the model, catalogue, UI and website URL unchanged. Use the current GPU worker with --deep-turns and --economy. Standard try-on must work with one photo, and 60° requires front, left and right photos.
+Set up this computer as the GPU host for Beyond Lens. Work in the checkout or extracted code folder containing run.py. Read hosted/GPU-HANDOFF.md and follow it end to end. Keep the model, catalogue, UI and website URL unchanged. Use the current GPU worker with --deep-turns and --economy. Standard try-on must work with one photo, and 60° requires front, left and right photos.
 
 Check CUDA, uv, Node and cloudflared. Locate the authorized local PID catalogue, matching sizes and display settings. Ask me for a missing catalogue path or permission when necessary. Run the handoff tests. Start hosted/gpu_session.py with --data, the site https://your-project.vercel.app and a fresh private state directory under data/. Keep it running independently of this chat. Omit --minutes. I will stop it myself. Never open the model server or a firewall port to the internet.
 

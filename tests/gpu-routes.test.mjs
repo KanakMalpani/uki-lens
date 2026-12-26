@@ -10,7 +10,7 @@ const script=fileURLToPath(new URL("../hosted/gpu-routes.mjs",import.meta.url));
 const site="https://shop.vercel.app", instance="a".repeat(32), secret="b".repeat(64);
 const base="https://test-only.trycloudflare.com/"+secret;
 function setup(t) {
-  const dir=mkdtempSync(join(tmpdir(),"uki-handoff-"));
+  const dir=mkdtempSync(join(tmpdir(),"beyond-lens-handoff-"));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const stage=join(dir,"output");
   const save=entry=>writeFileSync(join(dir,"route.json"),JSON.stringify({site,base,instance,until:null,...entry}));

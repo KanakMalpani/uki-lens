@@ -86,10 +86,10 @@ video{width:100%;max-height:55vh;transform:scaleX(-1);background:var(--ink)}
 @media(max-width:760px){
   #strip{grid-template-columns:1fr}
   #strip canvas{height:min(57vh,105vw)}
-  header{height:64px}
+  header{height:64px;gap:12px}
   header .kicker{display:none}
   .private{font-size:.76rem;gap:5px}
-  .wordmark{font-size:23px;gap:6px}
+  .wordmark{font-size:23px;gap:6px;white-space:nowrap}
   .wordmark svg{width:36px}
   .studio,#local{display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:20px 0}
   .art{aspect-ratio:1.66}
